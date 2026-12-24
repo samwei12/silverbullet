@@ -144,6 +144,14 @@ local fontEntrySchema = {
   required = { "name", "family", "kind" },
 }
 
+config.define("language", {
+  type = "string",
+  enum = { "auto", "en", "zh-CN" },
+  default = "en",
+  description = "Interface language for menus, settings, dialogs, and notifications. 'auto' follows your browser language.",
+  ui = { category = "Appearance", label = "Language", priority = 6 },
+})
+
 config.define("theme", {
   type = "string",
   description = "Theme for everyone using this space. Each device can pick its own with Theme: Select",
