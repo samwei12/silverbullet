@@ -306,7 +306,12 @@ function ArrayItemsEditor({
         <option value={CUSTOM}>
           {kind || !items
             ? t("schema.customLuaOption")
-            : `${typeLabel(items)} (Lua)…`}
+            : t("schema.customLuaSuffix", {
+                type:
+                  typeLabel(items) === "custom"
+                    ? t("common.custom")
+                    : typeLabel(items),
+              })}
         </option>
       </select>
       {kind === "ref" && itemChoice?.kind === "ref" ? (

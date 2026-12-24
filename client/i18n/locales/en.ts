@@ -146,6 +146,8 @@ export const EN_MESSAGES = {
   "font.custom": "Custom…",
   "font.customAria": "{label}, CSS font-family",
   "font.customPlaceholder": "e.g. Georgia, serif",
+  "font.default": "Default ({name})",
+  "font.defaultSuggested": "Default ({name}, suggested by {theme})",
   "font.invalidCustomHint":
     "Not used as written. Add a fallback, such as “{fallback}, serif”, and use letters, spaces, commas, quotes and hyphens only.",
   "theme.unsetLabel": "Default (follows system)",
@@ -335,6 +337,7 @@ export const EN_MESSAGES = {
   "schema.namedRequired": "{name} is required",
   "schema.showMissingObjects": "Show the objects without it",
   "schema.origin.removed": "removed",
+  "schema.origin.declared": "declared",
   "schema.origin.schema": "schema",
   "schema.origin.local": "local",
   "schema.origin.library": "library",
@@ -345,6 +348,7 @@ export const EN_MESSAGES = {
   "schema.addAttribute": "Add attribute",
   "schema.noSimpleControls": "No simple controls for this rule",
   "schema.customLuaOption": "custom (Lua)…",
+  "schema.customLuaSuffix": "{type} (Lua)…",
   "schema.allowEmptyTitle":
     "Also accept the attribute left empty, like `due:` with nothing after it (a null value)",
   "schema.allowEmpty": "allow empty",

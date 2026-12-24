@@ -99,6 +99,7 @@ export type TreeViewProps = {
   renderSummary?: (summary: RowSummary) => ComponentChildren;
   showEmpty: boolean;
   emptyText?: string;
+  actionsLabel?: string;
   uploadTargetLabel?: (path: string) => string;
   separator: string;
   /** Whether rows are drag sources / drop targets at all. */
@@ -138,6 +139,7 @@ export function TreeView({
   renderSummary,
   showEmpty,
   emptyText,
+  actionsLabel,
   uploadTargetLabel,
   separator,
   canDrag,
@@ -433,6 +435,7 @@ export function TreeView({
           renderSummary,
           actions,
           actionIcons,
+          actionsLabel,
           documentActions,
           actionsDisabled,
           rowState,
@@ -473,6 +476,7 @@ type SharedRowProps = {
   phrase?: string;
   actions?: ActionMeta[];
   actionIcons?: (Element | undefined)[];
+  actionsLabel?: string;
   documentActions?: boolean;
   actionsDisabled?: boolean;
   rowState?: RowStates;
@@ -752,6 +756,7 @@ function TreeItemRow(props: TreeItemProps) {
     phrase,
     actions,
     actionIcons,
+    actionsLabel,
     documentActions,
     actionsDisabled,
     rowState,
@@ -849,6 +854,7 @@ function TreeItemRow(props: TreeItemProps) {
           <RowActions
             actions={actions}
             icons={actionIcons}
+            menuLabel={actionsLabel}
             mask={state?.actions}
             readOnly={readOnly}
             documentMode={documentActions}
