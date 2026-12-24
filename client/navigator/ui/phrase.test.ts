@@ -33,6 +33,32 @@ test("splitHashtags leaves a bare hash alone", () => {
   expect(splitHashtags("a # b")).toEqual({ tags: [], rest: "a # b" });
 });
 
+test("splitHashtags stops before CJK and fullwidth punctuation", () => {
+  expect(splitHashtags("#标签，正文")).toEqual({
+    tags: ["标签"],
+    rest: "，正文",
+  });
+  expect(splitHashtags("#标签、#标签2")).toEqual({
+    tags: ["标签", "标签2"],
+    rest: "、",
+  });
+  expect(splitHashtags("（#测试）")).toEqual({ tags: ["测试"], rest: "（）" });
+  expect(splitHashtags("#中文/子标签 笔记")).toEqual({
+    tags: ["中文/子标签"],
+    rest: "笔记",
+  });
+  expect(splitHashtags("#123）：正文")).toEqual({
+    tags: [],
+    rest: "#123）：正文",
+  });
+  expect(splitHashtags("#66）：说明")).toEqual({
+    tags: [],
+    rest: "#66）：说明",
+  });
+  expect(splitHashtags("#697]")).toEqual({ tags: [], rest: "#697]" });
+  expect(splitHashtags("#my-")).toEqual({ tags: ["my-"], rest: "" });
+});
+
 test("matchesTags requires every tag, by prefix", () => {
   expect(matchesTags(row(["work", "meeting"]), [])).toBe(true);
   expect(matchesTags(row(["work", "meeting"]), ["work"])).toBe(true);

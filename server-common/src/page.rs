@@ -213,6 +213,33 @@ fn hashtag_line(line: &str) -> HashtagLine {
     HashtagLine::Tags(found)
 }
 
+/// Characters that cannot appear anywhere in a bare `#tag` (ASCII plus
+/// Unicode/CJK/fullwidth punctuation). Kept in sync with `tagRegex` in
+/// `client/markdown_parser/constants.ts`.
+fn is_tag_delimiter(c: char) -> bool {
+    const ASCII: &str = "!@#$%^&*(),.?\":{}|<>\\[]";
+    ASCII.contains(c)
+        || matches!(
+            c,
+            '\u{00A1}'
+                | '\u{00AB}'
+                | '\u{00B7}'
+                | '\u{00BB}'
+                | '\u{00BF}'
+                | '\u{2010}'..='\u{2027}'
+                | '\u{2030}'..='\u{205E}'
+                | '\u{3001}'..='\u{3003}'
+                | '\u{3008}'..='\u{3011}'
+                | '\u{3014}'..='\u{301F}'
+                | '\u{3030}'
+                | '\u{30FB}'
+                | '\u{FF01}'..='\u{FF0F}'
+                | '\u{FF1A}'..='\u{FF20}'
+                | '\u{FF3B}'..='\u{FF40}'
+                | '\u{FF5B}'..='\u{FF65}'
+        )
+}
+
 /// A hashtag at the start of `text` that runs up to whitespace or the end,
 /// as the editor's `tagRegex` reads it: its name and its length in bytes.
 fn hashtag_at(text: &str) -> Option<(String, usize)> {
@@ -230,16 +257,15 @@ fn hashtag_at(text: &str) -> Option<(String, usize)> {
         }
         return Some((tag.to_owned(), len));
     }
-    const ALWAYS: &str = "!@#$%^&*(),.?\":{}|<>\\[]";
     let end = name.find(char::is_whitespace).unwrap_or(name.len());
     let token = &name[..end];
     let first = token.trim_start_matches(|c: char| c.is_ascii_digit());
     let mut chars = first.chars();
     let lead = chars.next()?;
-    if lead.is_ascii_digit() || ALWAYS.contains(lead) || "';/–—".contains(lead) {
+    if lead.is_ascii_digit() || is_tag_delimiter(lead) || "';/".contains(lead) {
         return None;
     }
-    if chars.any(|c| ALWAYS.contains(c)) || token.ends_with('-') {
+    if chars.any(is_tag_delimiter) || token.ends_with('-') {
         return None;
     }
     Some((token.to_owned(), 1 + end))
@@ -397,11 +423,11 @@ fn paragraph_tags(mut text: &str) -> Option<Vec<&str>> {
             (tag, &angled[end + 1..])
         } else {
             let end = text
-                .find(|c: char| c.is_whitespace() || "!@#$%^&*(),.?\":{}|<>\\".contains(c))
+                .find(|c: char| c.is_whitespace() || is_tag_delimiter(c))
                 .unwrap_or(text.len());
             let tag = &text[..end];
             let first = tag.chars().find(|c| !c.is_ascii_digit())?;
-            if "';/–—".contains(first) || tag.ends_with('-') {
+            if "';/".contains(first) || tag.ends_with('-') {
                 return None;
             }
             (tag, &text[end..])
@@ -422,6 +448,38 @@ mod tests {
         assert_eq!(body_tags("#<two words>\n"), ["two words"]);
         assert!(body_tags("#a\n#b text\n").is_empty());
         assert!(body_tags("#1\n").is_empty());
+    }
+
+    #[test]
+    fn body_tags_and_parse_page_reject_cjk_punctuation_delimiters() {
+        for text in ["#测试，\n", "#123）：说明\n", "#标签、正文\n", "#meta/api]\n"] {
+            assert!(body_tags(text).is_empty(), "{text}");
+        }
+        assert_eq!(
+            body_tags("#待整理 #中文/子标签\n"),
+            ["待整理", "中文/子标签"]
+        );
+        assert_eq!(body_tags("#佐々木 #二〇二六\n"), ["佐々木", "二〇二六"]);
+
+        for text in [
+            "#123）：正文",
+            "#标签，正文",
+            "#标签、#标签2",
+            "（#测试）",
+            "#meta/api]",
+        ] {
+            assert!(parse_page(text).metadata.tags.is_empty(), "{text}");
+        }
+        assert_eq!(parse_page("#待整理").metadata.tags, ["待整理"]);
+        assert_eq!(
+            parse_page("#中文/子标签\n正文").metadata.tags,
+            ["中文/子标签"]
+        );
+        assert_eq!(parse_page("#meta/api;").metadata.tags, ["meta/api;"]);
+        assert_eq!(
+            parse_page("#佐々木 #二〇二六").metadata.tags,
+            ["佐々木", "二〇二六"]
+        );
     }
 
     #[test]
