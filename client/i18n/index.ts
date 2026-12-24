@@ -4,6 +4,7 @@ import {
   type LocaleBundle,
   type TranslationKey,
 } from "./locales/en.ts";
+import { ZH_CN_BUNDLE } from "./locales/zh_cn.ts";
 
 export type {
   ConfigCategoryEntry,
@@ -20,6 +21,7 @@ export type TranslationParams = Record<string, string | number>;
 
 const LOCALE_BUNDLES: Partial<Record<LocaleCode, LocaleBundle>> = {
   en: EN_BUNDLE,
+  "zh-CN": ZH_CN_BUNDLE,
 };
 
 let activeLocale: LocaleCode = "en";
