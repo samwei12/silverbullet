@@ -2,6 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { SegmentedControl } from "../../../plug-api/ui/segmented_control.tsx";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import type { ConsoleSession } from "../console/console_session.ts";
 import { narrowingTags, type TagListEntry } from "../data/tag_list.ts";
 import { QueryBar } from "./query_bar.tsx";
@@ -73,7 +74,7 @@ export function QueryPane({
       <div className="sb-wbq-clauses" key={builder.resets} ref={clausesRef}>
         {m ? (
           <>
-            <span className="sb-wbq-label">From</span>
+            <span className="sb-wbq-label">{t("query.from")}</span>
             <div className="sb-wbq-row">
               <span className="sb-wbq-chip">{label}</span>
               <PageScopeControl source={m.source} onNarrow={narrow} />
@@ -94,15 +95,15 @@ export function QueryPane({
                   className="sb-wbq-link"
                   onClick={() => onOpenTag(m.source.tag!)}
                 >
-                  Open #{m.source.tag}
+                  {t("query.openTag", { tag: m.source.tag })}
                 </button>
               ) : null}
               <span className="sb-wbq-spacer" />
               <button
                 type="button"
                 className="sb-wbq-x"
-                aria-label="Close query editor"
-                title="Close query editor"
+                aria-label={t("query.closeEditor")}
+                title={t("query.closeEditor")}
                 onClick={() => builder.setEditing(false)}
               >
                 ✕
@@ -124,16 +125,23 @@ export function QueryPane({
 
 const PAGE_SCOPES: {
   scope: PageScope | undefined;
-  label: string;
-  tooltip: string;
+  labelKey: "query.scope.all" | "query.scope.content" | "query.scope.library";
+  tipKey:
+    | "query.scope.allTip"
+    | "query.scope.contentTip"
+    | "query.scope.libraryTip";
 }[] = [
-  { scope: undefined, label: "All", tooltip: "Every page" },
+  { scope: undefined, labelKey: "query.scope.all", tipKey: "query.scope.allTip" },
   {
     scope: "content",
-    label: "Content",
-    tooltip: "Pages outside Library/",
+    labelKey: "query.scope.content",
+    tipKey: "query.scope.contentTip",
   },
-  { scope: "library", label: "Library", tooltip: "Pages under Library/" },
+  {
+    scope: "library",
+    labelKey: "query.scope.library",
+    tipKey: "query.scope.libraryTip",
+  },
 ];
 
 /** Narrows pages to content pages or Library pages; absent for other objects */
@@ -147,14 +155,17 @@ function PageScopeControl({
   if (source.root !== "page") return null;
   return (
     <SegmentedControl
-      items={PAGE_SCOPES}
+      items={PAGE_SCOPES.map((p) => ({
+        label: t(p.labelKey),
+        tooltip: t(p.tipKey),
+      }))}
       activeIndex={PAGE_SCOPES.findIndex((p) => p.scope === source.scope)}
       onPick={(i) => {
         const { scope: _, ...rest } = source;
         const scope = PAGE_SCOPES[i].scope;
         onNarrow(scope ? { ...rest, scope } : rest);
       }}
-      ariaLabel="Which pages"
+      ariaLabel={t("query.whichPages")}
     />
   );
 }
@@ -186,7 +197,7 @@ function NarrowSelect({
     if (!roots.length) return null;
     return (
       <label className="sb-wbq-narrow">
-        <span>on</span>
+        <span>{t("query.narrowOn")}</span>
         <select
           className="sb-select"
           value={source.root ?? ""}
@@ -195,7 +206,7 @@ function NarrowSelect({
             onNarrow({ root, tag, by: "tag" });
           }}
         >
-          <option value="">any</option>
+          <option value="">{t("query.any")}</option>
           {roots.map((r) => (
             <option key={r} value={r}>
               {r}
@@ -214,7 +225,7 @@ function NarrowSelect({
   if (!options.length) return null;
   return (
     <label className="sb-wbq-narrow">
-      <span>{relation ? "kind" : "tagged"}</span>
+      <span>{t(relation ? "query.narrowKind" : "query.narrowTagged")}</span>
       <select
         className="sb-select"
         value={source.tag ?? ""}
@@ -223,7 +234,7 @@ function NarrowSelect({
           onNarrow({ ...source, tag });
         }}
       >
-        <option value="">any</option>
+        <option value="">{t("query.any")}</option>
         {options.map((t) => (
           <option key={t} value={t}>
             {relation || root === "data" ? t : `#${t}`}

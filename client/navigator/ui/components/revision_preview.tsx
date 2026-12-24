@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { editor, space } from "@silverbulletmd/silverbullet/syscalls";
 import { Button } from "../../../../plug-api/ui/button.tsx";
 import { SegmentedControl } from "../../../../plug-api/ui/segmented_control.tsx";
+import { t, useLocale } from "../../../i18n/index.ts";
 import { focusPanel } from "../../navigator.ts";
 import {
   closePreview,
@@ -10,14 +11,13 @@ import {
   useRevisionPreview,
 } from "../../views/revision_preview.ts";
 
-const MODES = [{ label: "Diff" }, { label: "Content" }];
-
 function close(dock: string) {
   closePreview();
   focusPanel(dock);
 }
 
 function PreviewBody({ preview }: { preview: RevisionPreview }) {
+  useLocale();
   const { path, rev, diff, canRestore, dock } = preview;
   const canShowContent = rev !== undefined;
   const [showContent, setShowContent] = useState(diff === undefined);
@@ -85,16 +85,19 @@ function PreviewBody({ preview }: { preview: RevisionPreview }) {
       <div class="sb-revision-preview-header">
         <span class="sb-revision-preview-title">
           {showContent && fromParent
-            ? `before this commit — ${preview.header}`
+            ? t("nav.revisionBeforeCommit", { header: preview.header })
             : preview.header}
         </span>
         {diff !== undefined && canShowContent && (
           <SegmentedControl
-            items={MODES}
+            items={[
+              { label: t("nav.revisionDiff") },
+              { label: t("nav.revisionContent") },
+            ]}
             activeIndex={showContent ? 1 : 0}
             onPick={(i) => setShowContent(i === 1)}
             takeFocus
-            ariaLabel="Preview mode"
+            ariaLabel={t("nav.revisionPreviewMode")}
           />
         )}
       </div>
@@ -107,9 +110,9 @@ function PreviewBody({ preview }: { preview: RevisionPreview }) {
       >
         {showContent ? (
           contentFailed ? (
-            "Could not load full content."
+            t("nav.revisionContentFailed")
           ) : (
-            (content ?? "Loading…")
+            (content ?? t("common.loading"))
           )
         ) : (
           <DiffBody diff={diff!} />
@@ -117,11 +120,13 @@ function PreviewBody({ preview }: { preview: RevisionPreview }) {
       </pre>
       <div class="sb-revision-preview-footer">
         <Button buttonRef={closeRef} onClick={() => close(dock)}>
-          Close
+          {t("common.close")}
         </Button>
         {canRestore && (
           <Button variant="primary" disabled={restoring} onClick={restore}>
-            {fromParent ? "Restore version before this" : "Restore"}
+            {fromParent
+              ? t("nav.revisionRestoreBefore")
+              : t("nav.revisionRestore")}
           </Button>
         )}
       </div>

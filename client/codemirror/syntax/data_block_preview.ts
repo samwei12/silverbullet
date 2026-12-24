@@ -8,6 +8,7 @@ import {
   splitYamlDocuments,
 } from "../../../plugs/index/data_block.ts";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import { holdsOnlyInlines } from "../util.ts";
 import {
   addedItemField,
@@ -200,7 +201,9 @@ export function selectDataBlockRenderer(
 const dataBlockHost: ObjectPreviewHost = {
   kind: "data",
   className: "sb-data-block-preview",
-  label: "Data block preview",
+  get label() {
+    return t("editor.dataBlockPreview");
+  },
   documents: (state, from) => dataBlockAt(state, from)?.documents,
   addsItems: true,
   // The item and its --- line, or the whole block for its only item, as

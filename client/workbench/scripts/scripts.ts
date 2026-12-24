@@ -1,3 +1,4 @@
+import { t } from "../../i18n/index.ts";
 import {
   hasRun,
   type ScriptRecord,
@@ -5,19 +6,11 @@ import {
 } from "../../space_lua.ts";
 import { refMatches } from "../shared/blocks.ts";
 
-export const SCRIPT_STATUS_TITLES: Record<ScriptRecord["status"], string> = {
-  loaded: "Loaded",
-  failed: "Failed to load",
-  stopped: "Stopped while loading; quarantined from the next load",
-  quarantined: "Quarantined: skipped until re-enabled or edited",
-  lazy: "Lazy: waiting for first use of a name it defines",
-};
-
 export function scriptStatusTitle(r: ScriptRecord): string {
   if (r.lazy && r.status === "loaded") {
-    return "Lazy: loaded on first use";
+    return t("code.scriptStatus.lazyLoaded");
   }
-  return SCRIPT_STATUS_TITLES[r.status];
+  return t(`code.scriptStatus.${r.status}`);
 }
 
 export type ScriptFilter =

@@ -4,6 +4,7 @@ import {
   type PopupEntry,
   togglePopupMenu,
 } from "../../components/popup_menu.ts";
+import { t } from "../../i18n/index.ts";
 import { openRef } from "../shared/action.ts";
 import { replaceAt } from "../shared/list_edit.ts";
 import { LuaLineInput } from "../shared/lua_line_input.tsx";
@@ -55,8 +56,8 @@ function TableColumns({ client, builder, model }: RowProps) {
           (m) => ({ ...m, select: { mode: "table", columns: [] } }),
           { undoable: true },
         );
-        client.ui.flashNotification("Cleared the columns", "info", {
-          actions: [{ name: "Undo", run: () => void builder.undo() }],
+        client.ui.flashNotification(t("query.clearedColumns"), "info", {
+          actions: [{ name: t("query.undo"), run: () => void builder.undo() }],
         });
       }}
     />
@@ -84,10 +85,10 @@ function ListTemplate({ client, builder, model }: RowProps) {
   return (
     <div className="sb-wbq-columns">
       <div className="sb-wbq-row">
-        <span className="sb-wbq-note">Template</span>
+        <span className="sb-wbq-note">{t("query.template")}</span>
         <select
           className="sb-select"
-          aria-label="Template"
+          aria-label={t("query.template")}
           value={custom ? "custom" : list.template}
           onChange={(e) => {
             const v = e.currentTarget.value;
@@ -99,12 +100,12 @@ function ListTemplate({ client, builder, model }: RowProps) {
           }}
         >
           {missing ? <option value={missing}>{missing}</option> : null}
-          {templates.map((t) => (
-            <option key={t.id} value={t.id} title={t.description}>
-              {t.id}
+          {templates.map((tpl) => (
+            <option key={tpl.id} value={tpl.id} title={tpl.description}>
+              {tpl.id}
             </option>
           ))}
-          <option value="custom">Custom template…</option>
+          <option value="custom">{t("query.customTemplate")}</option>
         </select>
         {chosen?.definition ? (
           <button
@@ -112,7 +113,7 @@ function ListTemplate({ client, builder, model }: RowProps) {
             className="sb-wbq-link"
             onClick={() => void openRef(client, chosen.definition!)}
           >
-            Go to definition
+            {t("nav.goToDefinition")}
           </button>
         ) : null}
       </div>
@@ -123,12 +124,12 @@ function ListTemplate({ client, builder, model }: RowProps) {
         <>
           <input
             className="sb-wbq-input sb-wbq-wide"
-            aria-label="Custom template"
+            aria-label={t("query.customTemplateLabel")}
             value={list.custom}
             onInput={(e) => setList({ custom: e.currentTarget.value })}
           />
           <div className="sb-wbq-row">
-            <span className="sb-wbq-note">Insert</span>
+            <span className="sb-wbq-note">{t("query.insert")}</span>
             {builder.offeredAttributes().map((f) => (
               <button
                 key={f.name}
@@ -139,7 +140,7 @@ function ListTemplate({ client, builder, model }: RowProps) {
                 {f.name}
               </button>
             ))}
-            <span className="sb-wbq-note">as link</span>
+            <span className="sb-wbq-note">{t("query.asLink")}</span>
             {builder
               .offeredAttributes()
               .filter((f) =>
@@ -200,7 +201,7 @@ function GroupColumns({ client, builder, model }: RowProps) {
               )
             }
           >
-            <option value={GROUP_KEY_CHOICE}>group key</option>
+            <option value={GROUP_KEY_CHOICE}>{t("query.groupKey")}</option>
             {aggregates.map((a) => (
               <option key={a.name} value={a.name} title={a.description}>
                 {a.name}
@@ -211,7 +212,7 @@ function GroupColumns({ client, builder, model }: RowProps) {
             model.group.length > 1 ? (
               <select
                 className="sb-select"
-                aria-label="Group key"
+                aria-label={t("query.groupKey")}
                 value={c.attribute}
                 onChange={(e) =>
                   patch(i, { ...c, attribute: e.currentTarget.value })
@@ -241,14 +242,14 @@ function GroupColumns({ client, builder, model }: RowProps) {
                       patch(i, { ...c, sorted: e.currentTarget.checked })
                     }
                   />{" "}
-                  sorted
+                  {t("query.sorted")}
                 </label>
               ) : null}
               <LuaLineInput
                 client={client}
-                label="Only where"
+                label={t("query.onlyWhere")}
                 initial={c.where ?? ""}
-                placeholder="only where…"
+                placeholder={t("query.onlyWherePlaceholder")}
                 onChange={(where) =>
                   patch(i, { ...c, where: where || undefined })
                 }
@@ -258,7 +259,7 @@ function GroupColumns({ client, builder, model }: RowProps) {
           <button
             type="button"
             className="sb-wbq-x"
-            aria-label="Remove column"
+            aria-label={t("query.removeColumn")}
             onClick={() => builder.update((m) => removeGroupColumn(m, c.id))}
           >
             ✕
@@ -281,11 +282,9 @@ function GroupColumns({ client, builder, model }: RowProps) {
             ])
           }
         >
-          + Column
+          {t("query.addColumn")}
         </AddButton>
-        <span className="sb-wbq-note">
-          Each column is a group key or an aggregate.
-        </span>
+        <span className="sb-wbq-note">{t("query.groupColumnsHint")}</span>
       </div>
     </div>
   );
@@ -321,7 +320,7 @@ function DisplayAs({ choices }: { choices: DisplayChoice[] }) {
       <div
         ref={barRef}
         role="radiogroup"
-        aria-label="Display as"
+        aria-label={t("query.displayAs")}
         className={`sb-segments${narrow ? " sb-segments-narrow" : ""}`}
       >
         {choices.map((c) => (
@@ -354,13 +353,14 @@ function widgetMenu(
   widgets: QueryWidgetDef[],
   current: string | undefined,
 ): PopupEntry[] {
+  const other = t("query.otherCategory");
   const groups = new Map<string, QueryWidgetDef[]>();
   for (const w of widgets) {
-    const category = w.category ?? "Other";
+    const category = w.category ?? other;
     groups.set(category, [...(groups.get(category) ?? []), w]);
   }
   const names = [...groups.keys()].sort((a, b) =>
-    a === "Other" ? 1 : b === "Other" ? -1 : a.localeCompare(b),
+    a === other ? 1 : b === other ? -1 : a.localeCompare(b),
   );
   return names.flatMap((name, i): PopupEntry[] => [
     ...(i > 0 ? [{ kind: "separator" as const }] : []),
@@ -397,20 +397,20 @@ export function SelectRow(props: RowProps) {
         typeof m === "string" ? undefined : builder.rememberedWidget(m.name),
       ),
     );
-  const groupedTitle = "Grouped results are always a table";
+  const groupedTitle = t("query.groupedAlwaysTable");
 
   return (
-    <Clause label="Display as">
+    <Clause label={t("query.displayAs")}>
       <DisplayAs
         choices={[
           {
-            label: "Table",
+            label: t("query.table"),
             icon: "table",
             on: mode === "table",
             onPick: () => pick("table"),
           },
           {
-            label: "List",
+            label: t("query.list"),
             icon: "list",
             on: mode === "list",
             disabled: grouped,
@@ -418,7 +418,7 @@ export function SelectRow(props: RowProps) {
             onPick: () => pick("list"),
           },
           {
-            label: current ? (def?.label ?? current.widget) : "Widget",
+            label: current ? (def?.label ?? current.widget) : t("query.widget"),
             icon: current ? (def?.icon ?? "layout-grid") : "layout-grid",
             on: current !== null,
             disabled: grouped || widgets.length === 0,
@@ -449,8 +449,7 @@ export function SelectRow(props: RowProps) {
             </>
           ) : (
             <span className="sb-wbq-warn">
-              No widget named {current.widget} is defined; its options are kept
-              as written.
+              {t("query.unknownWidget", { name: current.widget })}
             </span>
           )}
         </div>

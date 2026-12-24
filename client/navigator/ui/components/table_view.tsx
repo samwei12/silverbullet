@@ -6,6 +6,7 @@ import { handleRowMenuKey } from "../../../../plug-api/ui/row_menu.tsx";
 import { revealInClosest } from "../../../../plug-api/ui/scroll.ts";
 import type { RowStates } from "../../../../plug-api/ui/tree_types.ts";
 import type { Client } from "../../../client.ts";
+import { t } from "../../../i18n/index.ts";
 import { activateOnKey, isRowActivation } from "../../page_widget_logic.ts";
 import { tableValueParts } from "../../table_model.ts";
 import type { ActionMeta, Row, TableColumn } from "../../types.ts";
@@ -117,7 +118,7 @@ export function TableView({
               <th
                 className="sb-table-actions"
                 scope="col"
-                aria-label="Actions"
+                aria-label={t("common.actions")}
               />
             )}
           </tr>

@@ -2,6 +2,7 @@ import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import { Decoration, WidgetType } from "@codemirror/view";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import {
   frontmatterMailtoRegex,
   frontmatterQuotesRegex,
@@ -22,7 +23,7 @@ class FrontmatterLabelWidget extends WidgetType {
     const label = document.createElement("span");
     label.className = "sb-frontmatter-marker";
     label.setAttribute("aria-hidden", "true");
-    label.textContent = "frontmatter";
+    label.textContent = t("editor.frontmatterLabel");
     return label;
   }
 
@@ -106,7 +107,7 @@ export function frontmatterPlugin(client: Client) {
                 Decoration.replace({
                   widget: new LinkWidget({
                     text: url,
-                    title: `Open ${url}`,
+                    title: t("editor.openUrl", { url }),
                     href: url,
                     cssClass: "sb-external-link",
                     from: mFrom,
@@ -201,7 +202,7 @@ export function frontmatterPlugin(client: Client) {
                 Decoration.replace({
                   widget: new LinkWidget({
                     text: url,
-                    title: `Mail ${address}`,
+                    title: t("editor.mailAddress", { address }),
                     href: url,
                     cssClass: "sb-external-link",
                     from: mFrom,

@@ -3,6 +3,7 @@ import { memo } from "preact/compat";
 import { useState } from "preact/hooks";
 import { SegmentedControl } from "../../../plug-api/ui/segmented_control.tsx";
 import type { Client } from "../../client.ts";
+import { t, useLocale } from "../../i18n/index.ts";
 import { LuaRuntimeError } from "../../space_lua/runtime.ts";
 import { ActionMenu } from "../shared/action_menu.tsx";
 import { highlightLua } from "../shared/highlight_lua.ts";
@@ -20,7 +21,7 @@ import {
 } from "../shared/source_frames.ts";
 import { container, errorMessage } from "../shared/value_preview.ts";
 import { ValueTree } from "../shared/value_tree.tsx";
-import type { LogEntry, LogSource } from "./console_log.ts";
+import type { LogEntry } from "./console_log.ts";
 import { type ActionDeps, entryActions } from "./entry_actions.ts";
 
 /** What rows need besides their entry; kept stable so memoized rows skip re-rendering. */
@@ -40,6 +41,7 @@ export function LogView({
   entries: LogEntry[];
   ctx: RowContext;
 }) {
+  useLocale();
   return (
     <div className="sb-wb-log">
       {entries.map((entry) => (
@@ -92,7 +94,7 @@ class RowBoundary extends Component<
     if (this.state.error !== undefined) {
       return (
         <span className="sb-wb-unrenderable">
-          {`<unrenderable: ${errorMessage(this.state.error)}>`}
+          {t("console.unrenderable", { error: errorMessage(this.state.error) })}
         </span>
       );
     }
@@ -125,7 +127,7 @@ function Row({ entry, ctx }: { entry: LogEntry; ctx: RowContext }) {
     case "result":
       return <ResultRow values={entry.values} client={ctx.client} />;
     case "stopped":
-      return <span className="sb-wb-muted">Stopped</span>;
+      return <span className="sb-wb-muted">{t("console.stopped")}</span>;
     case "message":
       return <MessageRow entry={entry} ctx={ctx} />;
   }
@@ -203,10 +205,13 @@ function ResultRow({ values, client }: { values: unknown[]; client: Client }) {
       {toggleable && (
         <div className="sb-wb-view-toggle">
           <SegmentedControl
-            items={[{ label: "Rendered" }, { label: "Lua" }]}
+            items={[
+              { label: t("console.rendered") },
+              { label: t("console.lua") },
+            ]}
             activeIndex={mode === "rendered" ? 0 : 1}
             onPick={(i) => setMode(i === 0 ? "rendered" : "lua")}
-            ariaLabel="Show result as"
+            ariaLabel={t("console.showResultAs")}
           />
         </div>
       )}
@@ -220,7 +225,7 @@ function JsError({ err }: { err: Error }) {
       <span>{`${err.name}: ${err.message}`}</span>
       {err.stack ? (
         <details className="sb-wb-stack">
-          <summary>Stack</summary>
+          <summary>{t("console.stack")}</summary>
           <pre>{err.stack}</pre>
         </details>
       ) : null}
@@ -264,16 +269,9 @@ function Origin({
   return (
     <span className="sb-wb-origin">
       {frame ? <FrameLabel frame={frame} onOpen={ctx.onOpen} /> : null}
-      <span className="sb-wb-chip" title={SOURCE_TITLES[entry.source]}>
+      <span className="sb-wb-chip" title={t(`console.sourceTitle.${entry.source}`)}>
         {entry.scope ?? entry.source}
       </span>
     </span>
   );
 }
-
-const SOURCE_TITLES: Record<LogSource, string> = {
-  lua: "Space Lua",
-  js: "JavaScript",
-  plug: "Plug worker",
-  sw: "Service worker",
-};

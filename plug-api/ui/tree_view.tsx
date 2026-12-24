@@ -98,6 +98,8 @@ export type TreeViewProps = {
   phrase?: string;
   renderSummary?: (summary: RowSummary) => ComponentChildren;
   showEmpty: boolean;
+  emptyText?: string;
+  uploadTargetLabel?: (path: string) => string;
   separator: string;
   /** Whether rows are drag sources / drop targets at all. */
   canDrag: boolean;
@@ -135,6 +137,8 @@ export function TreeView({
   phrase,
   renderSummary,
   showEmpty,
+  emptyText,
+  uploadTargetLabel,
   separator,
   canDrag,
   fileDragData,
@@ -379,7 +383,9 @@ export function TreeView({
   }
 
   if (tree.children.length === 0 && !onExternalFiles) {
-    return showEmpty ? <div class="sb-nav-empty">No results</div> : null;
+    return showEmpty ? (
+      <div class="sb-nav-empty">{emptyText ?? "No results"}</div>
+    ) : null;
   }
 
   return (
@@ -404,7 +410,11 @@ export function TreeView({
     >
       {drop !== undefined && onExternalFiles && !dragging.current && (
         <li role="presentation" class="sb-nav-upload-target">
-          <span>Upload to {drop.path || "Space root"}</span>
+          <span>
+            {uploadTargetLabel
+              ? uploadTargetLabel(drop.path)
+              : `Upload to ${drop.path || "Space root"}`}
+          </span>
         </li>
       )}
       <ChildList

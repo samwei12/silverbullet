@@ -10,6 +10,7 @@ import {
 } from "@codemirror/view";
 import type { Client } from "../../client.ts";
 import { copyToClipboard } from "../../clipboard.ts";
+import { t } from "../../i18n/index.ts";
 
 const ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-copy"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
@@ -34,20 +35,23 @@ class CodeCopyWidget extends WidgetType {
 
     const button = wrap.appendChild(document.createElement("button"));
     button.type = "button";
-    button.title = "Copy to clipboard";
+    button.title = t("editor.copyToClipboard");
     button.className = "sb-code-copy-button";
     button.innerHTML = ICON_SVG;
-    button.title = "Copy";
+    button.title = t("common.copy");
     button.onclick = (e) => {
       e.stopPropagation();
       e.preventDefault();
       void copyToClipboard(this.value)
         .then(() => {
-          this.client.ui.flashNotification("Copied to clipboard", "info");
+          this.client.ui.flashNotification(
+            t("editor.copiedToClipboard"),
+            "info",
+          );
         })
         .catch((err) => {
           this.client.ui.flashNotification(
-            `Error copying to clipboard: ${err}`,
+            t("editor.copyFailed", { error: String(err) }),
             "error",
           );
         });

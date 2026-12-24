@@ -2,6 +2,7 @@ import { Button } from "@silverbulletmd/silverbullet/ui";
 import type { ComponentChildren, Ref } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { SegmentedControl } from "../../../plug-api/ui/segmented_control.tsx";
+import { t, useLocale } from "../../i18n/index.ts";
 import type { FocusTarget } from "../../navigator/ui/native_views.ts";
 import {
   type BlockOrigin,
@@ -16,10 +17,10 @@ import {
  * `space-style` blocks, with the same toolbar, table and rows.
  */
 
-const ORIGINS: { value: BlockOrigin; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "custom", label: "Custom" },
-  { value: "builtin", label: "Built-in" },
+const ORIGINS: { value: BlockOrigin; labelKey: "common.all" | "common.custom" | "common.builtIn" }[] = [
+  { value: "all", labelKey: "common.all" },
+  { value: "custom", labelKey: "common.custom" },
+  { value: "builtin", labelKey: "common.builtIn" },
 ];
 
 /** Something that replaces its whole last load at once: script loading, style loading. */
@@ -77,25 +78,27 @@ export type BlockFilter = ReturnType<typeof useBlockFilter>;
 
 /** The filter field and origin buttons, then any `children`, then Reload. */
 export function BlockToolbar({
-  noun,
+  filterLabel,
+  showFromLabel,
   filter,
   onReload,
   children,
 }: {
-  /** Plural, lower case: "scripts" */
-  noun: string;
+  filterLabel: string;
+  showFromLabel: string;
   filter: BlockFilter;
   onReload: () => void;
   children?: ComponentChildren;
 }) {
+  useLocale();
   return (
     <div className="sb-wb-toolbar">
       <input
         ref={filter.filterInput as Ref<HTMLInputElement>}
         type="search"
         className="sb-wb-filter"
-        placeholder={`Filter ${noun}`}
-        aria-label={`Filter ${noun}`}
+        placeholder={filterLabel}
+        aria-label={filterLabel}
         autocapitalize="off"
         autocorrect="off"
         spellcheck={false}
@@ -104,15 +107,15 @@ export function BlockToolbar({
       />
       <SegmentedControl
         items={ORIGINS.map((o) => ({
-          label: `${o.label} ${filter.origins[o.value]}`,
+          label: `${t(o.labelKey)} ${filter.origins[o.value]}`,
         }))}
         activeIndex={filter.origin}
         onPick={filter.setOrigin}
         takeFocus
-        ariaLabel={`Show ${noun} from`}
+        ariaLabel={showFromLabel}
       />
       {children}
-      <Button onClick={onReload}>Reload</Button>
+      <Button onClick={onReload}>{t("common.reload")}</Button>
     </div>
   );
 }
@@ -127,10 +130,11 @@ export function BlockTable({
   columns: [string, string, string];
   children: ComponentChildren;
 }) {
+  useLocale();
   return (
     <div className="sb-wb-blocks" role="table" aria-label={label}>
       <div className="sb-wb-block sb-wb-block-head" role="row">
-        <span role="columnheader" aria-label="Status" />
+        <span role="columnheader" aria-label={t("common.status")} />
         <span role="columnheader">{columns[0]}</span>
         <span role="columnheader" className="sb-wb-num">
           {columns[1]}

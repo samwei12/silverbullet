@@ -1,3 +1,4 @@
+import { t } from "../../i18n/index.ts";
 import type { LuaRuntimeError } from "../../space_lua/runtime.ts";
 import {
   type FrameTarget,
@@ -40,7 +41,9 @@ export function LuaErrorDetails({
   return (
     <>
       <div className="sb-wb-message">{message}</div>
-      {hint ? <div className="sb-wb-hint">Hint: {hint}</div> : null}
+      {hint ? (
+        <div className="sb-wb-hint">{t("common.hintLabel", { hint })}</div>
+      ) : null}
       {excerpt ? (
         <pre className="sb-wb-excerpt">
           {`${excerpt.lineText}\n${" ".repeat(excerpt.column)}${"^".repeat(excerpt.length)}`}
@@ -48,7 +51,14 @@ export function LuaErrorDetails({
       ) : null}
       {frames.length > 0 ? (
         <details className="sb-wb-stack">
-          <summary>Stack ({frames.length} frames)</summary>
+          <summary>
+            {t(
+              frames.length === 1
+                ? "common.stackFramesOne"
+                : "common.stackFramesMany",
+              { count: frames.length },
+            )}
+          </summary>
           <ul>
             {frames.map((f, i) => (
               <li key={i}>

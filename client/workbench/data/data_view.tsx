@@ -181,7 +181,7 @@ export function DataView({
               onOpenTag={(tag) => data.select(tag)}
               clausesHandle={
                 <ResizeHandle
-                  label="Resize the query editor"
+                  label={t("data.resizeQueryEditor")}
                   className="sb-wbd-resize-clauses"
                   size={() => data.clausesWidth}
                   onResize={(w, commit) => data.setWidth("clauses", w, commit)}

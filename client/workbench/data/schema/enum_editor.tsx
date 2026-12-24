@@ -5,6 +5,7 @@ import type {
   EnumValueMeta,
   EnumValues,
 } from "../../../config_management/schema_lua.ts";
+import { t } from "../../../i18n/index.ts";
 import { cssColorToHex } from "../../../space_theme.ts";
 import { ColorPicker } from "../../shared/color_picker.tsx";
 import { IconPicker } from "../icon_picker.tsx";
@@ -116,10 +117,10 @@ export function EnumChipsEditor({
               data-enum-value={v}
               title={
                 disabled
-                  ? `Show objects with ${v}`
+                  ? t("schema.showObjectsWith", { value: v })
                   : label !== v
-                    ? `Edit "${v}"`
-                    : `Edit ${v}`
+                    ? t("schema.editValueQuoted", { value: v })
+                    : t("schema.editValue", { value: v })
               }
               aria-haspopup={disabled ? undefined : "dialog"}
               aria-expanded={disabled ? undefined : isOpen}
@@ -173,8 +174,8 @@ export function EnumChipsEditor({
             ref={addInputRef}
             type="text"
             className="sb-wbd-enum-add-input"
-            aria-label="New value"
-            placeholder="Add value…"
+            aria-label={t("schema.newValue")}
+            placeholder={t("schema.addValuePlaceholder")}
             value={addDraft}
             onInput={(e) => setAddDraft(e.currentTarget.value)}
             onBlur={(e) => commitAdd(e.currentTarget.value, false)}
@@ -201,14 +202,14 @@ export function EnumChipsEditor({
           <button
             type="button"
             className="sb-wbd-enum-add"
-            aria-label="Add value"
-            title="Add value"
+            aria-label={t("schema.addValue")}
+            title={t("schema.addValue")}
             onClick={() => {
               setOpenEnum(null);
               setAdding(true);
             }}
           >
-            {enumList.length === 0 ? "+ Add value" : "+"}
+            {enumList.length === 0 ? t("schema.addValuePlus") : "+"}
           </button>
         )}
       </span>
@@ -271,11 +272,15 @@ export type EnumValuePopoverProps = {
 
 const PLAIN_TEXT_FIELDS: readonly {
   field: "label" | "cssClass";
-  label: string;
-  placeholder?: string;
+  labelKey: "schema.label" | "schema.cssClass";
+  placeholderKey?: "schema.cssClassPlaceholder";
 }[] = [
-  { field: "label", label: "Label" },
-  { field: "cssClass", label: "CSS class", placeholder: "e.g. issue-canceled" },
+  { field: "label", labelKey: "schema.label" },
+  {
+    field: "cssClass",
+    labelKey: "schema.cssClass",
+    placeholderKey: "schema.cssClassPlaceholder",
+  },
 ];
 
 const UNSET_PICKER_COLOR = "#64748b";
@@ -383,13 +388,13 @@ export function EnumValuePopover({
     <div
       className="sb-wbd-enum-popover"
       role="dialog"
-      aria-label={`Style for ${value}`}
+      aria-label={t("schema.styleForValue", { value })}
       ref={popoverRef}
     >
       <div className="sb-wbd-enum-popover-header">
         <CommitInput
           className="sb-wbd-enum-popover-value-input"
-          label="Value"
+          label={t("schema.value")}
           value={value}
           disabled={false}
           isInvalid={isRefusedValue}
@@ -400,8 +405,8 @@ export function EnumValuePopover({
             <button
               type="button"
               className="sb-wbd-enum-order-btn"
-              aria-label="Move left"
-              title="Move left"
+              aria-label={t("common.moveLeft")}
+              title={t("common.moveLeft")}
               disabled={index === 0}
               onClick={() => onMove(-1)}
             >
@@ -410,8 +415,8 @@ export function EnumValuePopover({
             <button
               type="button"
               className="sb-wbd-enum-order-btn"
-              aria-label="Move right"
-              title="Move right"
+              aria-label={t("common.moveRight")}
+              title={t("common.moveRight")}
               disabled={index === total - 1}
               onClick={() => onMove(1)}
             >
@@ -424,7 +429,7 @@ export function EnumValuePopover({
       {customEntries.length > 0 ? (
         <span
           className="sb-wbd-enum-custom-meta"
-          title="Custom metadata preserved (edit via Edit as Lua)"
+          title={t("schema.customMetaPreserved")}
         >
           {customEntries
             .map(([k, v]) => `${k}: ${formatCustomValue(v)}`)
@@ -433,31 +438,33 @@ export function EnumValuePopover({
       ) : null}
 
       <div className="sb-wbd-enum-popover-row">
-        <span className="sb-wbd-enum-popover-label">Icon</span>
+        <span className="sb-wbd-enum-popover-label">{t("schema.icon")}</span>
         <span className="sb-wbd-enum-icon-control">
           <IconPicker
             icon={currentIcon}
             disabled={false}
             onPick={(name) => onPatch({ icon: name })}
           />
-          <span className="sb-wbd-meta">{currentIcon || "None"}</span>
+          <span className="sb-wbd-meta">
+            {currentIcon || t("common.noneCap")}
+          </span>
           {currentIcon ? (
             <button
               type="button"
               className="sb-wbq-link"
               onClick={() => onPatch({ icon: null })}
             >
-              Clear
+              {t("common.clear")}
             </button>
           ) : null}
         </span>
       </div>
 
       <div className="sb-wbd-enum-popover-row">
-        <span className="sb-wbd-enum-popover-label">Color</span>
+        <span className="sb-wbd-enum-popover-label">{t("schema.color")}</span>
         <span className="sb-wbd-enum-color-control">
           <ColorPicker
-            label="Color picker"
+            label={t("schema.colorPicker")}
             disabled={false}
             value={(color.trim() && cssColorToHex(color)) || UNSET_PICKER_COLOR}
             onInput={setPickingColor}
@@ -468,8 +475,8 @@ export function EnumValuePopover({
           />
           <CommitInput
             className="sb-wbd-enum-popover-input"
-            label="Color"
-            placeholder="#3b82f6 or teal"
+            label={t("schema.color")}
+            placeholder={t("schema.colorPlaceholder")}
             value={color}
             disabled={false}
             onCommit={(v) => commitField("color", v)}
@@ -480,25 +487,28 @@ export function EnumValuePopover({
               className="sb-wbq-link"
               onClick={() => commitField("color", "")}
             >
-              Clear
+              {t("common.clear")}
             </button>
           ) : null}
         </span>
       </div>
 
-      {PLAIN_TEXT_FIELDS.map(({ field, label, placeholder }) => (
-        <label key={field} className="sb-wbd-enum-popover-row">
-          <span className="sb-wbd-enum-popover-label">{label}</span>
-          <CommitInput
-            className="sb-wbd-enum-popover-input"
-            label={label}
-            placeholder={placeholder ?? value}
-            value={fields[field]}
-            disabled={false}
-            onCommit={(v) => commitField(field, v)}
-          />
-        </label>
-      ))}
+      {PLAIN_TEXT_FIELDS.map(({ field, labelKey, placeholderKey }) => {
+        const label = t(labelKey);
+        return (
+          <label key={field} className="sb-wbd-enum-popover-row">
+            <span className="sb-wbd-enum-popover-label">{label}</span>
+            <CommitInput
+              className="sb-wbd-enum-popover-input"
+              label={label}
+              placeholder={placeholderKey ? t(placeholderKey) : value}
+              value={fields[field]}
+              disabled={false}
+              onCommit={(v) => commitField(field, v)}
+            />
+          </label>
+        );
+      })}
 
       <div className="sb-wbd-enum-popover-footer">
         <button
@@ -509,7 +519,7 @@ export function EnumValuePopover({
             onClose();
           }}
         >
-          Remove
+          {t("common.remove")}
         </button>
       </div>
     </div>

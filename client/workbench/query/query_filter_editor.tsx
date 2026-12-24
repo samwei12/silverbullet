@@ -1,6 +1,7 @@
 import { Button } from "@silverbulletmd/silverbullet/ui";
 import type { ComponentChildren } from "preact";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import { LuaLineInput } from "../shared/lua_line_input.tsx";
 import type { AttributeType } from "./query_attributes.ts";
 import type { QueryBuilder } from "./query_builder.ts";
@@ -33,7 +34,7 @@ const SUGGESTIONS = 20;
 export function AttributeSelect({
   builder,
   value,
-  label = "Attribute",
+  label,
   withTypes = true,
   names,
   children,
@@ -52,7 +53,7 @@ export function AttributeSelect({
   return (
     <select
       className="sb-select"
-      aria-label={label}
+      aria-label={label ?? t("query.attribute")}
       value={value}
       onChange={(e) => onChange(e.currentTarget.value)}
     >
@@ -60,7 +61,7 @@ export function AttributeSelect({
       {(names ?? builder.offeredAttributes().map((f) => f.name)).map((n) => (
         <option key={n} value={n}>
           {n}
-          {withTypes ? ` · ${TYPE_LABEL[builder.typeOf(n)]}` : ""}
+          {withTypes ? ` · ${t(`query.type.${builder.typeOf(n)}`)}` : ""}
         </option>
       ))}
     </select>
@@ -115,12 +116,12 @@ export function FilterEditor({
   const buttons = (
     <>
       <EditorClose
-        label={isNew ? "Discard filter" : "Discard changes"}
+        label={isNew ? t("query.discardFilter") : t("query.discardChanges")}
         onClick={onCancel}
       />
       <span className="sb-wbq-spacer" />
       <Button variant="primary" disabled={!valid} onClick={apply}>
-        {isNew ? "Add filter" : "Update"}
+        {isNew ? t("query.addFilterBtn") : t("query.updateBtn")}
       </Button>
     </>
   );
@@ -130,7 +131,7 @@ export function FilterEditor({
       <div className="sb-wbq-editor">
         <LuaLineInput
           client={client}
-          label="Expression"
+          label={t("query.expression")}
           initial={draft.expr}
           placeholder='t.name:startsWith("Work/")'
           autoFocus
@@ -165,7 +166,7 @@ export function FilterEditor({
   const valueInput = (i: number) => (
     <input
       className="sb-wbq-input"
-      aria-label={i === 0 ? "Value" : "Second value"}
+      aria-label={i === 0 ? t("query.value") : t("query.secondValue")}
       type={op.input === "text" ? undefined : op.input}
       list={op.input === "text" ? listId : undefined}
       value={draft.values[i] ?? ""}
@@ -194,7 +195,7 @@ export function FilterEditor({
         op.arity === 2 ? (
           <>
             {valueInput(0)}
-            <span className="sb-wbq-note">and</span>
+            <span className="sb-wbq-note">{t("query.and")}</span>
             {valueInput(1)}
           </>
         ) : (
@@ -205,7 +206,7 @@ export function FilterEditor({
       input = (
         <select
           className="sb-select"
-          aria-label="Value"
+          aria-label={t("query.value")}
           value={draft.values[0] ?? ""}
           onChange={(e) => setValue(0, e.currentTarget.value)}
         >
@@ -219,7 +220,7 @@ export function FilterEditor({
       break;
     case "multi":
       input = (
-        <fieldset className="sb-wbq-multi" aria-label="Values">
+        <fieldset className="sb-wbq-multi" aria-label={t("query.values")}>
           {choices.slice(0, MULTI_CHOICES).map(([v, n]) => (
             <label key={v}>
               <input
@@ -253,7 +254,7 @@ export function FilterEditor({
       />
       <select
         className="sb-select"
-        aria-label="Operator"
+        aria-label={t("query.operator")}
         value={op.id}
         onChange={(e) =>
           onChange(

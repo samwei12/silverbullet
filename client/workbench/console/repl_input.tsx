@@ -17,6 +17,7 @@ import { EditorView, keymap } from "@codemirror/view";
 import { useEffect, useRef } from "preact/hooks";
 import { isMacLike } from "../../../plug-api/lib/shortcut.ts";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import type { FocusTarget } from "../../navigator/ui/native_views.ts";
 import { luaLanguage } from "../../space_lua/parse.ts";
 import { editorHighlightStyle } from "../../style.ts";
@@ -128,7 +129,7 @@ export function ReplInput({
         keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap]),
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({
-          "aria-label": "Space Lua console input",
+          "aria-label": t("console.replInputLabel"),
         }),
       ],
     });

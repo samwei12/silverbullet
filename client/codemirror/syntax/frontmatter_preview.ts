@@ -1,6 +1,7 @@
 import type { EditorState, Extension } from "@codemirror/state";
 import { normalizeTagList } from "@silverbulletmd/silverbullet/lib/tags";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import { findFrontmatterBlock, parseFrontmatter } from "./frontmatter_block.ts";
 import {
   hookLookup,
@@ -70,8 +71,12 @@ export function selectFrontmatterRenderer(
 const frontmatterHost: ObjectPreviewHost = {
   kind: "page",
   className: "sb-frontmatter-preview",
-  label: "Frontmatter preview",
-  cornerLabel: "frontmatter",
+  get label() {
+    return t("editor.frontmatterPreview");
+  },
+  get cornerLabel() {
+    return t("editor.frontmatterLabel");
+  },
   documents: (state) => {
     const frontmatter = parseFrontmatter(state);
     return (

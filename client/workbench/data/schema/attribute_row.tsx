@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { t, tRaw } from "../../../i18n/index.ts";
 import { ActionMenu } from "../../shared/action_menu.tsx";
 import { CommitInput } from "./commit_input.tsx";
 import type { SchemaDrafts } from "./schema_drafts.ts";
@@ -47,7 +48,7 @@ export function AttributeRowView({
           {row.origin === "inferred" ? (
             <input
               type="checkbox"
-              aria-label={`Declare ${row.name}`}
+              aria-label={t("schema.declareNamed", { name: row.name })}
               checked={kept}
               onChange={(e) => onKeep(e.currentTarget.checked)}
             />
@@ -57,7 +58,7 @@ export function AttributeRowView({
       <td>
         <CommitInput
           className="sb-wbd-input sb-wbd-name-input"
-          label="Attribute name"
+          label={t("schema.attributeName")}
           value={row.name}
           disabled={!editable || row.origin === "inherited"}
           onCommit={(value) => {
@@ -74,7 +75,7 @@ export function AttributeRowView({
               link({ kind: "invalid", attribute: row.name, schema: row.schema })
             }
           >
-            ⚠ {row.invalid} invalid
+            {t("schema.invalidCount", { count: row.invalid })}
           </button>
         ) : null}
         {error ? <div className="sb-wbd-error">{error}</div> : null}
@@ -107,7 +108,7 @@ export function AttributeRowView({
           <span className="sb-wbd-type">
             <span
               className="sb-wbd-suggested"
-              title="Not in the schema: the type its values suggest"
+              title={t("schema.suggestedTitle")}
             >
               {typeLabel(schema)}
             </span>
@@ -115,10 +116,10 @@ export function AttributeRowView({
               <button
                 type="button"
                 className="sb-wbq-link"
-                title="Add this attribute to the schema with this type"
+                title={t("schema.addToSchemaTitle")}
                 onClick={() => schemas.setRule(tag, row.name, schema)}
               >
-                Add to schema
+                {t("schema.addToSchema")}
               </button>
             ) : null}
           </span>
@@ -127,7 +128,7 @@ export function AttributeRowView({
       <td>
         <CommitInput
           className="sb-wbd-input"
-          label="Description"
+          label={t("schema.col.description")}
           value={row.schema?.description ?? ""}
           disabled={!editable || !row.schema}
           onCommit={(description) => {
@@ -144,7 +145,7 @@ export function AttributeRowView({
       <td>
         <input
           type="checkbox"
-          aria-label={`${row.name} is required`}
+          aria-label={t("schema.namedRequired", { name: row.name })}
           checked={row.required}
           disabled={!editable}
           onChange={(e) =>
@@ -159,7 +160,7 @@ export function AttributeRowView({
           <button
             type="button"
             className="sb-wbq-link"
-            title="Show the objects without it"
+            title={t("schema.showMissingObjects")}
             onClick={() => link({ kind: "missing", attribute: row.name })}
           >
             {row.present} / {row.sampled}
@@ -168,7 +169,11 @@ export function AttributeRowView({
           `${row.present} / ${row.sampled}`
         )}
       </td>
-      <td className="sb-wbd-origin">{row.removed ? "removed" : row.origin}</td>
+      <td className="sb-wbd-origin">
+        {row.removed
+          ? t("schema.origin.removed")
+          : tRaw(`schema.origin.${row.origin}`, row.origin)}
+      </td>
       <td>
         {editable || (writable && row.removed) ? (
           <ActionMenu
@@ -176,14 +181,14 @@ export function AttributeRowView({
               ...(schema && editable
                 ? [
                     {
-                      label: "Edit as Lua",
+                      label: t("schema.editAsLua"),
                       icon: "edit" as const,
                       run: async () => setLuaOpen(true),
                     },
                   ]
                 : []),
               {
-                label: "Reset",
+                label: t("common.reset"),
                 icon: "revert" as const,
                 run: async () => schemas.reset(tag, original),
               },
@@ -191,7 +196,7 @@ export function AttributeRowView({
                 ? []
                 : [
                     {
-                      label: "Remove rule",
+                      label: t("common.removeRule"),
                       icon: "remove" as const,
                       run: async () => schemas.removeRule(tag, row.name),
                     },
@@ -212,8 +217,8 @@ export function AddAttributeRow({ onAdd }: { onAdd: (name: string) => void }) {
       <td colSpan={8}>
         <input
           className="sb-wbd-input"
-          aria-label="New attribute"
-          placeholder="Add attribute"
+          aria-label={t("schema.newAttribute")}
+          placeholder={t("schema.addAttribute")}
           value={name}
           onInput={(e) => setName(e.currentTarget.value)}
           onKeyDown={(e) => {

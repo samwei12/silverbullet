@@ -1,7 +1,7 @@
 import { Button, Select } from "@silverbulletmd/silverbullet/ui";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Client } from "../../client.ts";
-import { t } from "../../i18n/index.ts";
+import { t, useLocale } from "../../i18n/index.ts";
 import {
   deviceThemeNote,
   missingThemeOption,
@@ -24,6 +24,7 @@ export function ThemeSelect(props: {
   disabled: boolean;
   onChange: (value: string | undefined) => void;
 }) {
+  useLocale();
   const { client, value, saved, showing } = props;
   const themes = client.tooling?.themes ?? [];
   const groups = themeGroups(themes);
