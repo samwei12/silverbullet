@@ -403,7 +403,7 @@ function ProblemRow({
         aria-label={
           canOpen
             ? t("maintenance.openProblemAria", {
-                severity: problem.severity,
+                severity: t(`maintenance.severity.${problem.severity}`),
                 label: problem.label,
                 line,
                 message: problem.message,

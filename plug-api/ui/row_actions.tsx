@@ -10,6 +10,7 @@ export type RowActionsProps = {
   readOnly: boolean;
   documentMode?: boolean;
   disabled?: boolean;
+  menuLabel?: string;
   onRun: (index: number) => void;
 };
 
@@ -47,7 +48,11 @@ export function rowActionItems({
  * and the trigger stays out of the tab order; in a document it is a regular,
  * tabbable button whose keys stay away from the row's own.
  */
-export function RowActions({ documentMode, ...props }: RowActionsProps) {
+export function RowActions({
+  documentMode,
+  menuLabel = "Actions",
+  ...props
+}: RowActionsProps) {
   const items = rowActionItems(props);
   if (items.length === 0) return null;
   return (
@@ -56,7 +61,7 @@ export function RowActions({ documentMode, ...props }: RowActionsProps) {
       onMouseDown={documentMode ? undefined : (e) => e.preventDefault()}
       onKeyDown={documentMode ? (e) => e.stopPropagation() : undefined}
     >
-      <RowMenu label="Actions" items={items} tabIndex={documentMode ? 0 : -1} />
+      <RowMenu label={menuLabel} items={items} tabIndex={documentMode ? 0 : -1} />
     </span>
   );
 }

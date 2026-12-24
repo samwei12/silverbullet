@@ -613,6 +613,7 @@ export function NavRoot({
             phrase={treeFiltering ? rankPhrase : undefined}
             showEmpty={!canCreate}
             emptyText={view.meta.emptyText ?? t("common.noResults")}
+            actionsLabel={t("common.actions")}
             uploadTargetLabel={(path) =>
               t("nav.uploadTo", { target: path || t("nav.spaceRoot") })
             }
