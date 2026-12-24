@@ -206,12 +206,14 @@ export function ConsoleView({ client, session, focusTarget }: TabProps) {
             );
           }}
         >
-          {context === "space" ? "Space" : "Page"}{" "}
+          {context === "space"
+            ? t("console.contextSpaceShort")
+            : t("console.contextPageShort")}{" "}
           <span className="sb-caret-inline">
             <Caret down />
           </span>
         </Button>
-        <Button onClick={() => consoleLog.clear()}>Clear</Button>
+        <Button onClick={() => consoleLog.clear()}>{t("common.clear")}</Button>
       </div>
       <div className="sb-workbench-body" ref={body} onScroll={onScroll}>
         <LogView entries={visible} ctx={rowContext} />

@@ -1,5 +1,6 @@
 import type { RefObject } from "preact";
 import { iconSvg } from "../../../plug-api/ui/icons/registry.ts";
+import { t, useLocale } from "../../i18n/index.ts";
 import type { DataModel, DataSection } from "./data_model.ts";
 import { allEntries, filterTagList, type TagListEntry } from "./tag_list.ts";
 
@@ -14,11 +15,7 @@ export function TagIcon({ icon }: { icon: string }) {
   );
 }
 
-const SECTIONS: { key: DataSection; label: string }[] = [
-  { key: "defined", label: "Defined" },
-  { key: "noSchema", label: "No schema" },
-  { key: "builtIn", label: "Built-in" },
-];
+const SECTIONS: DataSection[] = ["defined", "noSchema", "builtIn"];
 
 /**
  * The Data tab's tag list: pinned tags, then Defined, No schema and Built-in.
@@ -43,6 +40,7 @@ export function TagListView({
   pinned: string[];
   writable: boolean;
 }) {
+  useLocale();
   const shown = data.tags ? filterTagList(data.tags, phrase) : null;
   const first = shown ? allEntries(shown)[0] : undefined;
   const filtering = phrase.trim() !== "";
@@ -63,7 +61,7 @@ export function TagListView({
           {e.invalid ? (
             <span
               className="sb-wbd-invalid"
-              title={`${e.invalid} sampled objects don't match the schema`}
+              title={t("data.invalidSamplesTitle", { count: e.invalid })}
             >
               ⚠{e.invalid}
             </span>
@@ -74,8 +72,10 @@ export function TagListView({
           <button
             type="button"
             className={`sb-wbd-pin${isPinned ? " sb-wbd-pin-on" : ""}`}
-            aria-label={`${isPinned ? "Unpin" : "Pin"} ${e.name}`}
-            title={isPinned ? "Unpin" : "Pin to the top"}
+            aria-label={t(isPinned ? "data.unpin" : "data.pin", {
+              name: e.name,
+            })}
+            title={t(isPinned ? "data.unpinTitle" : "data.pinTitle")}
             onClick={() => onTogglePin(e.name)}
           >
             <TagIcon icon="pin" />
@@ -86,13 +86,13 @@ export function TagListView({
   };
 
   return (
-    <nav className="sb-wbq-tags" aria-label="Tags">
+    <nav className="sb-wbq-tags" aria-label={t("data.tagsLabel")}>
       <input
         ref={filterRef}
         type="search"
         className="sb-wbq-tagfilter"
-        aria-label="Filter tags"
-        placeholder="Filter tags"
+        aria-label={t("data.filterTags")}
+        placeholder={t("data.filterTags")}
         value={phrase}
         onInput={(e) => setPhrase(e.currentTarget.value)}
         onKeyDown={(e) => {
@@ -109,13 +109,13 @@ export function TagListView({
       {!shown ? (
         <div className="sb-wbq-note sb-wbq-nomatch">
           {data.loadError
-            ? `Couldn't list tags: ${data.loadError}`
-            : "Loading tags…"}
+            ? t("data.listTagsFailed", { error: data.loadError })
+            : t("data.loadingTags")}
         </div>
       ) : (
         <>
           {shown.pinned.map(row)}
-          {SECTIONS.map(({ key, label }) => {
+          {SECTIONS.map((key) => {
             const list = shown[key];
             const open = filtering || !data.isCollapsed(key);
             return (
@@ -129,14 +129,16 @@ export function TagListView({
                   <span className="sb-wbd-chevron">
                     <TagIcon icon={open ? "chevron-down" : "chevron-right"} />
                   </span>
-                  <span>{label}</span>
+                  <span>{t(`data.section.${key}`)}</span>
                 </button>
                 {open ? list.map(row) : null}
               </div>
             );
           })}
           {!first ? (
-            <div className="sb-wbq-note sb-wbq-nomatch">No tags match</div>
+            <div className="sb-wbq-note sb-wbq-nomatch">
+              {t("data.noTagsMatch")}
+            </div>
           ) : null}
         </>
       )}

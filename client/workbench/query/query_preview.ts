@@ -1,3 +1,4 @@
+import { t } from "../../i18n/index.ts";
 import { LuaTable } from "../../space_lua/runtime.ts";
 import type { AttributeInfo } from "./query_attributes.ts";
 import { isGrouped } from "./query_edits.ts";
@@ -157,16 +158,30 @@ export function resultsHeading(
 ): string {
   if (shown !== undefined) {
     if (c.count === null) {
-      return `Showing the first ${shown}, counting the rest…`;
+      return t("query.countingFirstShown", { shown });
     }
     if (shown < c.count) {
-      return `Showing the first ${shown} of ${resultsHeading(c, grouped)}`;
+      return t("query.showingFirstOf", {
+        shown,
+        heading: resultsHeading(c, grouped),
+      });
     }
   }
-  if (c.count === null) return "Counting results…";
-  if (grouped) return `${c.count} group${c.count === 1 ? "" : "s"}`;
-  if (c.matched === null) return `${c.count} of ${PREVIEW_ROWS}+ results`;
+  if (c.count === null) return t("query.countingResults");
+  if (grouped) {
+    return t(c.count === 1 ? "query.groupOne" : "query.groupMany", {
+      count: c.count,
+    });
+  }
+  if (c.matched === null) {
+    return t("query.resultLimitUnknown", {
+      count: c.count,
+      max: PREVIEW_ROWS,
+    });
+  }
   return c.count === c.matched
-    ? `${c.count} result${c.count === 1 ? "" : "s"}`
-    : `${c.count} of ${c.matched} results`;
+    ? t(c.count === 1 ? "query.resultOne" : "query.resultMany", {
+        count: c.count,
+      })
+    : t("query.resultOf", { count: c.count, matched: c.matched });
 }

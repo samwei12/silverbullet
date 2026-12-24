@@ -13,6 +13,7 @@ import {
 } from "../../../plug-api/lib/yaml_source.ts";
 import { patchYaml } from "../../../plugs/index/object_edit.ts";
 import type { Client } from "../../client.ts";
+import { getLocale, t } from "../../i18n/index.ts";
 import { callWithTracking } from "../../space_lua/runtime.ts";
 import { luaDefinitionRef } from "../../space_lua.ts";
 import {
@@ -472,6 +473,69 @@ function rerender(view: EditorView, effects: StateEffect<unknown>[] = []) {
   view.dispatch({ effects });
 }
 
+export const OBJECT_FORM_TEXT: Record<string, () => string> = {
+  "+ add attribute": () => t("editor.objectForm.addAttribute"),
+  "+ add item": () => t("editor.objectForm.addItem"),
+  "(edit in source)": () => t("editor.objectForm.editInSource"),
+  "Move up": () => t("editor.moveUp"),
+  "Move down": () => t("editor.moveDown"),
+  "Change type…": () => t("editor.objectForm.changeType"),
+  Delete: () => t("common.delete"),
+  "Give it a value first": () => t("editor.objectForm.giveValueFirst"),
+  "tags is always shown first": () => t("editor.objectForm.tagsAlwaysFirst"),
+  "Only attributes in the YAML can move": () =>
+    t("editor.objectForm.onlyYamlCanMove"),
+  "Already first": () => t("editor.objectForm.alreadyFirst"),
+  "Already last": () => t("editor.objectForm.alreadyLast"),
+  "Computed by the index; edit in source": () =>
+    t("editor.objectForm.computedLocked"),
+};
+
+function localizeObjectFormElement(el: Element): void {
+  if (getLocale() === "en") return;
+  const title = el.getAttribute("title");
+  if (title) {
+    if (title in OBJECT_FORM_TEXT) {
+      el.setAttribute("title", OBJECT_FORM_TEXT[title]());
+    } else if (title.startsWith("Actions for ")) {
+      el.setAttribute(
+        "title",
+        t("editor.objectForm.actionsFor", { label: title.slice(12) }),
+      );
+    }
+  }
+  const aria = el.getAttribute("aria-label");
+  if (aria?.startsWith("Actions for ")) {
+    el.setAttribute(
+      "aria-label",
+      t("editor.objectForm.actionsFor", { label: aria.slice(12) }),
+    );
+  }
+  if (
+    el.matches(
+      ".sb-fm-add-attr, .sb-fm-complex, .sb-in-option-label",
+    ) &&
+    el.childElementCount === 0
+  ) {
+    const text = el.textContent?.trim();
+    if (text && text in OBJECT_FORM_TEXT) {
+      el.textContent = OBJECT_FORM_TEXT[text]();
+    }
+  }
+}
+
+function localizeObjectFormSubtree(root: Element): void {
+  if (getLocale() === "en") return;
+  localizeObjectFormElement(root);
+  for (const el of root.querySelectorAll(
+    ".sb-fm-add-attr, .sb-fm-complex, .sb-fm-locked, [title], [aria-label], .sb-in-option-label",
+  )) {
+    localizeObjectFormElement(el);
+  }
+}
+
+const formObservers = new WeakMap<HTMLElement, MutationObserver>();
+
 export class ObjectPreviewWidget extends WidgetType {
   private shown?: Shown;
 
@@ -739,6 +803,25 @@ export class ObjectPreviewWidget extends WidgetType {
       label.textContent = host.cornerLabel;
       container.appendChild(label);
     }
+    if (getLocale() !== "en" && typeof MutationObserver !== "undefined") {
+      const observer = new MutationObserver((records) => {
+        for (const rec of records) {
+          for (const node of rec.addedNodes) {
+            if (node instanceof Element) localizeObjectFormSubtree(node);
+          }
+          if (rec.type === "attributes" && rec.target instanceof Element) {
+            localizeObjectFormElement(rec.target);
+          }
+        }
+      });
+      observer.observe(container, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["title", "aria-label"],
+      });
+      formObservers.set(container, observer);
+    }
     // Re-render once focus leaves, picking up edits made while it was kept
     const rerenderUnlessFocused = () =>
       setTimeout(() => {
@@ -929,7 +1012,7 @@ export class ObjectPreviewWidget extends WidgetType {
               (typeof result === "string" && !result.trim())
               ? {
                   _isWidget: true,
-                  markdown: `**${host.label} returned no content**`,
+                  markdown: `**${t("editor.previewEmpty", { label: host.label })}**`,
                   display: "block",
                 }
               : result;
@@ -937,7 +1020,7 @@ export class ObjectPreviewWidget extends WidgetType {
             console.error(`Error rendering ${host.label.toLowerCase()}`, error);
             return {
               _isWidget: true,
-              markdown: `**Could not render ${host.label.toLowerCase()}**`,
+              markdown: `**${t("editor.previewFailed", { label: host.label.toLowerCase() })}**`,
               display: "block",
             };
           }
@@ -961,7 +1044,7 @@ export class ObjectPreviewWidget extends WidgetType {
     // whole block, from its margin ⋮ (the frontmatter form keeps its ⋯)
     if (host.kind === "data") {
       registerWidgetMenu(container, {
-        label: "Data block",
+        label: t("editor.dataBlock"),
         block: true,
         entries: () => [],
         span: () => {
@@ -974,6 +1057,8 @@ export class ObjectPreviewWidget extends WidgetType {
   }
 
   override destroy(dom: HTMLElement): void {
+    formObservers.get(dom)?.disconnect();
+    formObservers.delete(dom);
     pendingLeaves.get(dom)?.();
     // By the DOM: the instance destroyed may not be the one that built it
     const shown = shownByDom.get(dom);

@@ -2,6 +2,7 @@ import { Button } from "@silverbulletmd/silverbullet/ui";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import { LuaLineInput } from "../shared/lua_line_input.tsx";
 import type { QueryBuilder } from "./query_builder.ts";
 import {
@@ -118,13 +119,13 @@ export function WhereRow({ client, builder, model }: RowProps) {
   };
 
   return (
-    <Clause label="Where">
+    <Clause label={t("query.where")}>
       {model.filters.map((f, i) => (
         <Pill
           key={i}
           editing={editing?.index === i}
           onClick={() => setEditing({ index: i, draft: f })}
-          removeLabel="Remove filter"
+          removeLabel={t("query.removeFilter")}
           onRemove={() => {
             builder.update((m) => ({
               ...m,
@@ -135,7 +136,7 @@ export function WhereRow({ client, builder, model }: RowProps) {
         >
           {f.kind === "expr" ? (
             <>
-              <span className="sb-wbq-op">expression</span>
+              <span className="sb-wbq-op">{t("query.expression")}</span>
               <span className="sb-wbq-expr">{f.expr}</span>
             </>
           ) : (
@@ -178,14 +179,14 @@ export function WhereRow({ client, builder, model }: RowProps) {
               })
             }
           >
-            + Filter
+            {t("query.addFilter")}
           </AddButton>
           <AddButton
             onClick={() =>
               setEditing({ index: -1, draft: { kind: "expr", expr: "" } })
             }
           >
-            + Expression
+            {t("query.addExpression")}
           </AddButton>
         </>
       )}
@@ -198,11 +199,11 @@ export function WhereRow({ client, builder, model }: RowProps) {
 export function GroupByRow({ builder, model }: RowProps) {
   const [adding, setAdding] = useState(false);
   return (
-    <Clause label="Group By">
+    <Clause label={t("query.groupBy")}>
       {model.group.map((g) => (
         <Pill
           key={g}
-          removeLabel={`Remove group key ${g}`}
+          removeLabel={t("query.removeGroupKey", { key: g })}
           onRemove={() => builder.update((m) => removeGroupKey(m, g))}
         >
           <span className="sb-wbq-attribute">{g}</span>
@@ -212,7 +213,7 @@ export function GroupByRow({ builder, model }: RowProps) {
         <div className="sb-wbq-editor">
           <select
             className="sb-select"
-            aria-label="Attribute"
+            aria-label={t("query.attribute")}
             value=""
             onChange={(e) => {
               const attribute = e.currentTarget.value;
@@ -223,7 +224,7 @@ export function GroupByRow({ builder, model }: RowProps) {
               setAdding(false);
             }}
           >
-            <option value="">choose an attribute</option>
+            <option value="">{t("query.chooseAttribute")}</option>
             {builder.offeredAttributes().map((f) => (
               <option key={f.name} value={f.name}>
                 {f.name}
@@ -231,17 +232,17 @@ export function GroupByRow({ builder, model }: RowProps) {
             ))}
           </select>
           <EditorClose
-            label="Discard group key"
+            label={t("query.discardGroupKey")}
             onClick={() => setAdding(false)}
           />
         </div>
       ) : (
         <>
-          <AddButton onClick={() => setAdding(true)}>+ Group by</AddButton>
+          <AddButton onClick={() => setAdding(true)}>
+            {t("query.addGroupBy")}
+          </AddButton>
           {isGrouped(model) ? null : (
-            <span className="sb-wbq-note">
-              optional: one result per distinct value
-            </span>
+            <span className="sb-wbq-note">{t("query.groupByHint")}</span>
           )}
         </>
       )}
@@ -251,19 +252,21 @@ export function GroupByRow({ builder, model }: RowProps) {
 
 // ---- Order By
 
-const DIRECTIONS: Record<string, [string, string]> = {
-  date: ["earliest first", "latest first"],
-  datetime: ["oldest first", "newest first"],
-  number: ["low to high", "high to low"],
-  boolean: ["false first", "true first"],
-};
-
 function directionLabel(builder: QueryBuilder, s: Sort): string {
-  const words =
-    s.by.kind === "attribute"
-      ? (DIRECTIONS[builder.typeOf(s.by.attribute)] ?? ["A–Z", "Z–A"])
-      : ["ascending", "descending"];
-  return s.desc ? words[1] : words[0];
+  const side = s.desc ? "desc" : "asc";
+  if (s.by.kind !== "attribute") {
+    return t(`query.dir.generic.${side}`);
+  }
+  const type = builder.typeOf(s.by.attribute);
+  if (
+    type === "date" ||
+    type === "datetime" ||
+    type === "number" ||
+    type === "boolean"
+  ) {
+    return t(`query.dir.${type}.${side}`);
+  }
+  return t(`query.dir.text.${side}`);
 }
 
 /** A sort target as a select's value; an expression's text isn't part of it */
@@ -286,13 +289,13 @@ function sortChoices(
         by: { kind: "attribute", attribute: f.name } as const,
         label: f.name,
       })),
-      { by: { kind: "expr", lua: "" }, label: "Expression…" },
+      { by: { kind: "expr", lua: "" }, label: t("query.expressionEllipsis") },
     ];
   }
   return [
     ...m.group.map((g) => ({
       by: { kind: "groupKey", attribute: g } as const,
-      label: `${g} (group key)`,
+      label: t("query.groupKeySuffix", { key: g }),
     })),
     ...m.groupColumns.flatMap((c) =>
       c.kind === "agg"
@@ -315,10 +318,10 @@ function sortName(m: QueryModel, { by }: Sort): string {
     case "expr":
       return by.lua;
     case "groupKey":
-      return `${by.attribute} (group key)`;
+      return t("query.groupKeySuffix", { key: by.attribute });
     case "column": {
       const c = m.groupColumns.find((x) => x.id === by.id);
-      if (!c) return "(removed column)";
+      if (!c) return t("query.removedColumn");
       return c.header || (c.kind === "agg" ? c.agg : c.attribute);
     }
   }
@@ -335,11 +338,11 @@ export function OrderByRow({ client, builder, model }: RowProps) {
   };
 
   return (
-    <Clause label="Order By">
+    <Clause label={t("query.orderBy")}>
       {model.sorts.map((s, i) => (
         <Pill
           key={i}
-          title="Flip direction"
+          title={t("query.flipDirection")}
           onClick={() =>
             update(
               model.sorts.map((x, j) =>
@@ -347,7 +350,7 @@ export function OrderByRow({ client, builder, model }: RowProps) {
               ),
             )
           }
-          removeLabel="Remove sort"
+          removeLabel={t("query.removeSort")}
           onRemove={() => update(model.sorts.filter((_, j) => j !== i))}
         >
           <span
@@ -358,14 +361,18 @@ export function OrderByRow({ client, builder, model }: RowProps) {
             {sortName(model, s)}
           </span>
           <span className="sb-wbq-op">{directionLabel(builder, s)}</span>
-          {s.nulls ? <span className="sb-wbq-op">nulls {s.nulls}</span> : null}
+          {s.nulls ? (
+            <span className="sb-wbq-op">
+              {t("query.nullsPill", { nulls: s.nulls })}
+            </span>
+          ) : null}
         </Pill>
       ))}
       {draft ? (
         <div className="sb-wbq-editor">
           <select
             className="sb-select"
-            aria-label="Attribute"
+            aria-label={t("query.attribute")}
             value={choiceOf(draft.by)}
             onChange={(e) =>
               setDraft({ ...draft, by: byChoice(e.currentTarget.value) })
@@ -380,7 +387,7 @@ export function OrderByRow({ client, builder, model }: RowProps) {
           {draft.by.kind === "expr" ? (
             <LuaLineInput
               client={client}
-              label="Sort expression"
+              label={t("query.sortExpression")}
               initial={draft.by.lua}
               placeholder={`#${objectVar(model)}.tags`}
               autoFocus
@@ -392,7 +399,7 @@ export function OrderByRow({ client, builder, model }: RowProps) {
           ) : null}
           <select
             className="sb-select"
-            aria-label="Direction"
+            aria-label={t("query.direction")}
             value={draft.desc ? "desc" : "asc"}
             onChange={(e) =>
               setDraft({ ...draft, desc: e.currentTarget.value === "desc" })
@@ -407,7 +414,7 @@ export function OrderByRow({ client, builder, model }: RowProps) {
           </select>
           <select
             className="sb-select"
-            aria-label="Nulls"
+            aria-label={t("query.nulls")}
             value={draft.nulls ?? ""}
             onChange={(e) => {
               const v = e.currentTarget.value;
@@ -417,14 +424,17 @@ export function OrderByRow({ client, builder, model }: RowProps) {
               });
             }}
           >
-            <option value="">nulls: default</option>
-            <option value="first">nulls first</option>
-            <option value="last">nulls last</option>
+            <option value="">{t("query.nullsDefault")}</option>
+            <option value="first">{t("query.nullsFirst")}</option>
+            <option value="last">{t("query.nullsLast")}</option>
           </select>
-          <EditorClose label="Discard sort" onClick={() => setDraft(null)} />
+          <EditorClose
+            label={t("query.discardSort")}
+            onClick={() => setDraft(null)}
+          />
           <span className="sb-wbq-spacer" />
           <Button variant="primary" onClick={add}>
-            Add
+            {t("query.add")}
           </Button>
         </div>
       ) : (
@@ -433,7 +443,7 @@ export function OrderByRow({ client, builder, model }: RowProps) {
             choices.length && setDraft({ by: choices[0].by, desc: false })
           }
         >
-          + Order by
+          {t("query.addOrderBy")}
         </AddButton>
       )}
     </Clause>
@@ -444,13 +454,13 @@ export function OrderByRow({ client, builder, model }: RowProps) {
 
 export function LimitRow({ builder, model }: RowProps) {
   return (
-    <Clause label="Limit">
+    <Clause label={t("query.limit")}>
       <input
         className="sb-wbq-input sb-wbq-number"
-        aria-label="Limit"
+        aria-label={t("query.limit")}
         type="number"
         min={1}
-        placeholder="all"
+        placeholder={t("query.all")}
         value={model.limit ?? ""}
         onInput={(e) => {
           const n = Number.parseInt(e.currentTarget.value, 10);
@@ -461,7 +471,7 @@ export function LimitRow({ builder, model }: RowProps) {
         }}
       />
       <span className="sb-wbq-note">
-        {isGrouped(model) ? "groups" : "results"}
+        {t(isGrouped(model) ? "query.groups" : "query.results")}
       </span>
     </Clause>
   );

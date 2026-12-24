@@ -11,7 +11,7 @@ import type {
 import type { SpaceLintDiagnostic } from "../../space_lint.ts";
 import type { ScriptRecord } from "../../space_lua.ts";
 import type { StyleRecord } from "../../space_style.ts";
-import { SCRIPT_STATUS_TITLES } from "../scripts/scripts.ts";
+import { scriptStatusTitle } from "../scripts/scripts.ts";
 import { blockSourceRef } from "../shared/blocks.ts";
 import { errorMessage } from "../shared/value_preview.ts";
 import { styleStatus } from "../styles/styles.ts";
@@ -114,10 +114,10 @@ export function scriptStyleProblems(
       message = `Failed to load: ${errorMessage(s.error)}`;
     } else if (s.status === "quarantined") {
       severity = "warning";
-      message = SCRIPT_STATUS_TITLES.quarantined;
+      message = scriptStatusTitle(s);
     } else if (s.status === "stopped") {
       severity = "warning";
-      message = SCRIPT_STATUS_TITLES.stopped;
+      message = scriptStatusTitle(s);
     } else continue;
     out.push({
       group: "scripts",

@@ -1,4 +1,5 @@
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import { moveBy, removeAt, replaceAt } from "../shared/list_edit.ts";
 import { LuaLineInput } from "../shared/lua_line_input.tsx";
 import type { QueryBuilder } from "./query_builder.ts";
@@ -9,12 +10,6 @@ import type {
   ColumnKind,
 } from "./query_columns.ts";
 import { AttributeSelect } from "./query_filter_editor.tsx";
-
-const KIND_LABELS: Record<ColumnKind, string> = {
-  attribute: "Attribute",
-  link: "Page link",
-  expr: "Expression",
-};
 
 export function MoveButtons({
   count,
@@ -34,7 +29,7 @@ export function MoveButtons({
       <button
         type="button"
         className="sb-wbq-x"
-        aria-label={`Move ${what} up`}
+        aria-label={t("query.moveUpLabel", { what })}
         disabled={i === 0}
         onClick={() => onMove(-1)}
       >
@@ -43,7 +38,7 @@ export function MoveButtons({
       <button
         type="button"
         className="sb-wbq-x"
-        aria-label={`Move ${what} down`}
+        aria-label={t("query.moveDownLabel", { what })}
         disabled={i === count - 1}
         onClick={() => onMove(1)}
       >
@@ -52,7 +47,7 @@ export function MoveButtons({
       <button
         type="button"
         className="sb-wbq-x"
-        aria-label={`Remove ${what}`}
+        aria-label={t("query.removeLabel", { what })}
         onClick={onRemove}
       >
         ✕
@@ -81,8 +76,8 @@ export function RowExtras({
       {label !== null ? (
         <input
           className="sb-wbq-input sb-wbq-header"
-          aria-label="Label"
-          placeholder={`Label (${placeholder})`}
+          aria-label={t("schema.label")}
+          placeholder={t("query.labelPlaceholder", { placeholder })}
           value={label}
           onInput={(e) => onLabel(e.currentTarget.value)}
         />
@@ -153,7 +148,7 @@ export function ColumnEditor<T>({
             {kinds.length > 1 ? (
               <select
                 className="sb-select sb-wbq-kind"
-                aria-label={`Kind of ${noun} ${r.value}`}
+                aria-label={t("query.columnKind", { noun, value: r.value })}
                 value={r.kind}
                 onChange={(e) =>
                   change(i, { kind: e.currentTarget.value as ColumnKind })
@@ -161,7 +156,7 @@ export function ColumnEditor<T>({
               >
                 {kinds.map((k) => (
                   <option key={k} value={k}>
-                    {KIND_LABELS[k]}
+                    {t(`query.kind.${k}`)}
                   </option>
                 ))}
               </select>
@@ -169,7 +164,7 @@ export function ColumnEditor<T>({
             {r.kind === "expr" ? (
               <LuaLineInput
                 client={client}
-                label={`${Noun} expression`}
+                label={t("query.columnExpression", { noun: Noun })}
                 initial={r.value}
                 onChange={(value) => change(i, { value })}
               />
@@ -191,7 +186,9 @@ export function ColumnEditor<T>({
             />
             <RowExtras
               label={labelled ? r.label : null}
-              placeholder={r.kind === "expr" ? "the expression" : r.value}
+              placeholder={
+                r.kind === "expr" ? t("query.theExpression") : r.value
+              }
               flags={flags.map((f) => [f, r.flags[f] === true])}
               onLabel={(label) => change(i, { label })}
               onFlag={(flag, on) => change(i, { flag, on })}
@@ -206,13 +203,13 @@ export function ColumnEditor<T>({
         <AddButton
           onClick={() => setItems([...items, ...adapter.missing(items)])}
         >
-          + All schema attributes
+          {t("query.addAllSchemaAttrs")}
         </AddButton>
         {onClear && items.length ? (
           <>
             <span className="sb-wbq-spacer" />
             <button type="button" className="sb-wbq-link" onClick={onClear}>
-              Clear all
+              {t("query.clearAll")}
             </button>
           </>
         ) : null}

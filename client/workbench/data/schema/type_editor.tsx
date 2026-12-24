@@ -4,6 +4,7 @@ import {
   schemaFromLuaText,
   schemaToLua,
 } from "../../../config_management/schema_lua.ts";
+import { t } from "../../../i18n/index.ts";
 import { EnumChipsEditor } from "./enum_editor.tsx";
 import {
   applyTypeChoice,
@@ -50,12 +51,10 @@ function TypeEditor({
   if (choice.kind === "advanced" || !kind) {
     return (
       <span className="sb-wbd-type">
-        <span title="No simple controls for this rule">
-          {typeLabel(schema)}
-        </span>
+        <span title={t("schema.noSimpleControls")}>{typeLabel(schema)}</span>
         {disabled ? null : (
           <button type="button" className="sb-wbq-link" onClick={onEditLua}>
-            Edit as Lua
+            {t("schema.editAsLua")}
           </button>
         )}
       </span>
@@ -66,7 +65,7 @@ function TypeEditor({
   const typeSelect = (
     <select
       className="sb-select"
-      aria-label="Type"
+      aria-label={t("schema.col.type")}
       value={kind}
       disabled={disabled}
       onChange={(e) => {
@@ -85,22 +84,19 @@ function TypeEditor({
           {k}
         </option>
       ))}
-      <option value={CUSTOM}>custom (Lua)…</option>
+      <option value={CUSTOM}>{t("schema.customLuaOption")}</option>
     </select>
   );
 
   const nullableControl = (
-    <label
-      className="sb-wbd-nullable"
-      title="Also accept the attribute left empty, like `due:` with nothing after it (a null value)"
-    >
+    <label className="sb-wbd-nullable" title={t("schema.allowEmptyTitle")}>
       <input
         type="checkbox"
         checked={choice.nullable}
         disabled={disabled}
         onChange={(e) => set({ ...choice, nullable: e.currentTarget.checked })}
       />
-      allow empty
+      {t("schema.allowEmpty")}
     </label>
   );
 
@@ -140,11 +136,11 @@ function TypeEditor({
         <span className="sb-wbd-identities-mention">
           <label
             className="sb-wbd-nullable"
-            title="Surface objects with this attribute in the Mention Inbox"
+            title={t("schema.mentionInboxTitle")}
           >
             <input
               type="checkbox"
-              aria-label="Mention in inbox"
+              aria-label={t("schema.mentionInInbox")}
               checked={mentionEnabled}
               disabled={disabled}
               onChange={(e) => {
@@ -156,14 +152,14 @@ function TypeEditor({
                 }
               }}
             />
-            Mention in inbox
+            {t("schema.mentionInInbox")}
           </label>
           {choice.mention === "callback" ? (
             <span
               className="sb-wbd-of"
-              title="Filtered by a Lua callback function in the tag definition"
+              title={t("schema.customCallbackTitle")}
             >
-              (custom callback)
+              {t("schema.customCallback")}
             </span>
           ) : null}
         </span>
@@ -178,7 +174,7 @@ function TypeEditor({
         <>
           <select
             className="sb-select"
-            aria-label="Format"
+            aria-label={t("schema.format")}
             value={choice.format ?? ""}
             disabled={disabled}
             onChange={(e) => {
@@ -189,18 +185,18 @@ function TypeEditor({
           >
             {[...new Set([...FORMATS, choice.format ?? ""])].map((f) => (
               <option key={f} value={f}>
-                {f || "any text"}
+                {f || t("schema.anyText")}
               </option>
             ))}
           </select>
           {choice.format === "date-time" ? (
             <label
               className="sb-wbd-nullable"
-              title="Also accept date-only values like 2026-12-01 (schema.dateTime { allowDate = true })"
+              title={t("schema.allowDateOnlyTitle")}
             >
               <input
                 type="checkbox"
-                aria-label="Allow date-only"
+                aria-label={t("schema.allowDateOnly")}
                 checked={choice.allowDate === true}
                 disabled={disabled}
                 onChange={(e) => {
@@ -212,7 +208,7 @@ function TypeEditor({
                   );
                 }}
               />
-              allow date-only
+              {t("schema.allowDateOnly")}
             </label>
           ) : null}
         </>
@@ -256,8 +252,8 @@ function TargetTagInput({
   return (
     <input
       className="sb-wbd-input"
-      aria-label="Target tag"
-      placeholder="any tag"
+      aria-label={t("schema.targetTag")}
+      placeholder={t("schema.anyTag")}
       disabled={disabled}
       value={tag ?? ""}
       onChange={(e) =>
@@ -283,10 +279,10 @@ function ArrayItemsEditor({
   const itemChoice = items ? readTypeChoice(items) : null;
   return (
     <>
-      <span className="sb-wbd-of">of</span>
+      <span className="sb-wbd-of">{t("schema.of")}</span>
       <select
         className="sb-select"
-        aria-label="Item type"
+        aria-label={t("schema.itemType")}
         value={kind ?? CUSTOM}
         disabled={disabled}
         onChange={(e) => {
@@ -301,14 +297,16 @@ function ArrayItemsEditor({
           );
         }}
       >
-        <option value={ANY}>anything</option>
+        <option value={ANY}>{t("schema.anything")}</option>
         {ITEM_KINDS.map((k) => (
           <option key={k} value={k}>
             {k}
           </option>
         ))}
         <option value={CUSTOM}>
-          {kind || !items ? "custom (Lua)…" : `${typeLabel(items)} (Lua)…`}
+          {kind || !items
+            ? t("schema.customLuaOption")
+            : `${typeLabel(items)} (Lua)…`}
         </option>
       </select>
       {kind === "ref" && itemChoice?.kind === "ref" ? (
@@ -343,7 +341,7 @@ function LuaSchemaEditor({
     <span className="sb-wbd-lua">
       <textarea
         className="sb-wbd-input"
-        aria-label="Rule as Lua"
+        aria-label={t("schema.ruleAsLua")}
         spellcheck={false}
         rows={Math.min(10, text.split("\n").length + 1)}
         value={text}
@@ -366,10 +364,10 @@ function LuaSchemaEditor({
       {error ? <span className="sb-wbd-error">{error}</span> : null}
       <span>
         <button type="button" className="sb-wbq-link" onClick={apply}>
-          Done
+          {t("common.done")}
         </button>{" "}
         <button type="button" className="sb-wbq-link" onClick={onCancel}>
-          Cancel
+          {t("common.cancel")}
         </button>
       </span>
     </span>

@@ -9,7 +9,7 @@ import {
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Client } from "../../client.ts";
-import { t } from "../../i18n/index.ts";
+import { t, useLocale } from "../../i18n/index.ts";
 import { copyText, openRef } from "../shared/action.ts";
 import { ActionMenu } from "../shared/action_menu.tsx";
 import { BlockNote } from "../shared/block_ui.tsx";
@@ -111,6 +111,7 @@ function Busy(props: {
 }
 
 export function LibrariesView({ client, focusTarget, showing }: TabProps) {
+  useLocale();
   // The write syscalls aren't registered in a read-only space, and
   // libraries install under Library/
   const libs = useLibraries((path) => client.writeAccess(path).writable);
@@ -163,8 +164,8 @@ export function LibrariesView({ client, focusTarget, showing }: TabProps) {
           ref={filterInput}
           type="search"
           className="sb-wb-filter"
-          placeholder="Filter libraries"
-          aria-label="Filter libraries"
+          placeholder={t("libraries.filterLibraries")}
+          aria-label={t("libraries.filterLibraries")}
           autocapitalize="off"
           autocorrect="off"
           spellcheck={false}
@@ -176,8 +177,11 @@ export function LibrariesView({ client, focusTarget, showing }: TabProps) {
             disabled={libs.isBusy(BUSY.install)}
             onClick={() => void promptInstall(libs)}
           >
-            <Busy busy={libs.isBusy(BUSY.install)} busyLabel="Installing…">
-              Install…
+            <Busy
+              busy={libs.isBusy(BUSY.install)}
+              busyLabel={t("libraries.installing")}
+            >
+              {t("libraries.installEllipsis")}
             </Busy>
           </Button>
         )}
@@ -186,8 +190,11 @@ export function LibrariesView({ client, focusTarget, showing }: TabProps) {
             disabled={libs.isBusy(BUSY.addRepository)}
             onClick={() => void promptAddRepository(libs)}
           >
-            <Busy busy={libs.isBusy(BUSY.addRepository)} busyLabel="Adding…">
-              Add repository…
+            <Busy
+              busy={libs.isBusy(BUSY.addRepository)}
+              busyLabel={t("libraries.adding")}
+            >
+              {t("libraries.addRepository")}
             </Busy>
           </Button>
         )}
@@ -196,29 +203,38 @@ export function LibrariesView({ client, focusTarget, showing }: TabProps) {
             disabled={libs.isBusy(BUSY.check)}
             onClick={() => void libs.checkUpdates()}
           >
-            <Busy busy={libs.isBusy(BUSY.check)} busyLabel="Checking…">
-              Check for updates
+            <Busy
+              busy={libs.isBusy(BUSY.check)}
+              busyLabel={t("libraries.checking")}
+            >
+              {t("libraries.checkUpdates")}
             </Busy>
           </Button>
         )}
         {buttons.updateAll && (
           <Button
-            title="Update all installed libraries"
+            title={t("libraries.updateAllTitle")}
             disabled={progress.running}
             onClick={() => void libs.updateAll()}
           >
             <Busy
               busy={progress.running}
-              busyLabel={`Updating ${progress.done}/${progress.total}…`}
+              busyLabel={t("libraries.updatingProgress", {
+                done: progress.done,
+                total: progress.total,
+              })}
             >
-              Update all
+              {t("libraries.updateAll")}
             </Busy>
           </Button>
         )}
       </div>
       {!writable && (
         <BlockNote>
-          {readOnlyNote(client.writeAccess(LIBRARY_ROOT), READ_ONLY_NOTE)}
+          {readOnlyNote(
+            client.writeAccess(LIBRARY_ROOT),
+            t("libraries.readOnlyNote"),
+          )}
         </BlockNote>
       )}
       {progress.running && (
@@ -231,19 +247,17 @@ export function LibrariesView({ client, focusTarget, showing }: TabProps) {
       )}
       <div className="sb-workbench-body">
         {loading ? (
-          <BlockNote>Loading…</BlockNote>
+          <BlockNote>{t("common.loading")}</BlockNote>
         ) : (
           <>
             <Section
               libs={libs}
               section="installed"
-              title="Installed"
+              title={t("libraries.section.installed")}
               count={lists.installed.length}
             >
               {lists.installed.length === 0 ? (
-                <BlockNote>
-                  No libraries installed yet — install one from Available below.
-                </BlockNote>
+                <BlockNote>{t("libraries.emptyInstalled")}</BlockNote>
               ) : (
                 lists.installed.map((row) => (
                   <Row
@@ -258,14 +272,11 @@ export function LibrariesView({ client, focusTarget, showing }: TabProps) {
             <Section
               libs={libs}
               section="available"
-              title="Available"
+              title={t("libraries.section.available")}
               count={lists.groups.reduce((n, g) => n + g.libraries.length, 0)}
             >
               {lists.groups.length === 0 ? (
-                <BlockNote>
-                  No libraries available. Add a repository below to discover
-                  more.
-                </BlockNote>
+                <BlockNote>{t("libraries.emptyAvailable")}</BlockNote>
               ) : (
                 lists.groups.map((g) => (
                   <Group key={g.repo} libs={libs} group={g} />
@@ -275,28 +286,28 @@ export function LibrariesView({ client, focusTarget, showing }: TabProps) {
             <Section
               libs={libs}
               section="repositories"
-              title="Repositories"
+              title={t("libraries.section.repositories")}
               count={lists.repositories.length}
               actions={
                 writable &&
                 lists.updatableRepositories > 0 && (
                   <Button
-                    title="Update all repositories"
+                    title={t("libraries.updateAllReposTitle")}
                     disabled={libs.isBusy(BUSY.updateAllRepositories)}
                     onClick={() => void libs.updateAllRepositories()}
                   >
                     <Busy
                       busy={libs.isBusy(BUSY.updateAllRepositories)}
-                      busyLabel="Updating…"
+                      busyLabel={t("libraries.updating")}
                     >
-                      Update all
+                      {t("libraries.updateAll")}
                     </Busy>
                   </Button>
                 )
               }
             >
               {lists.repositories.length === 0 ? (
-                <BlockNote>No repositories yet.</BlockNote>
+                <BlockNote>{t("libraries.emptyRepositories")}</BlockNote>
               ) : (
                 lists.repositories.map((row) => (
                   <Row key={row.name} client={client} libs={libs} row={row} />
@@ -309,22 +320,33 @@ export function LibrariesView({ client, focusTarget, showing }: TabProps) {
       {!loading && (
         <div className="sb-wb-footer">
           <span>
-            {plural(state.data.installed.length, "library", "libraries")}
-          </span>
-          <span>
-            {plural(
-              state.data.repositories.length,
-              "repository",
-              "repositories",
+            {t(
+              state.data.installed.length === 1
+                ? "libraries.libraryOne"
+                : "libraries.libraryMany",
+              { count: state.data.installed.length.toLocaleString() },
             )}
           </span>
-          <span>{available.toLocaleString()} available</span>
+          <span>
+            {t(
+              state.data.repositories.length === 1
+                ? "libraries.repositoryOne"
+                : "libraries.repositoryMany",
+              { count: state.data.repositories.length.toLocaleString() },
+            )}
+          </span>
+          <span>
+            {t("libraries.availableCount", {
+              count: available.toLocaleString(),
+            })}
+          </span>
           {state.checkedAt !== undefined && (
             <span>
-              checked{" "}
-              {new Date(state.checkedAt).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
+              {t("libraries.checkedAt", {
+                time: new Date(state.checkedAt).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }),
               })}
             </span>
           )}
@@ -378,7 +400,11 @@ function Banner(props: {
       <span role={props.kind === "error" ? "alert" : "status"}>
         {props.message}
       </span>
-      <Button variant="icon" title="Dismiss" onClick={props.onDismiss}>
+      <Button
+        variant="icon"
+        title={t("common.dismiss")}
+        onClick={props.onDismiss}
+      >
         <Icon name="x" size={14} />
       </Button>
     </Alert>
@@ -445,7 +471,7 @@ function Row({
           <Badge
             class={`sb-wb-lib-badge sb-wb-lib-${row.badge.replace(" ", "-").toLowerCase()}`}
           >
-            {row.badge}
+            {t(`libraries.badge.${row.badge}`)}
           </Badge>
         )}
         {status && (
@@ -463,10 +489,11 @@ function Row({
             <Requirements requirements={requires} errors={requireErrors} />
             {requiredBy.length > 0 && (
               <span>
-                Required by{" "}
-                {requiredBy
-                  .map((n) => displayName(libs.state.data.installed, n))
-                  .join(", ")}
+                {t("libraries.requiredBy", {
+                  names: requiredBy
+                    .map((n) => displayName(libs.state.data.installed, n))
+                    .join(", "),
+                })}
               </span>
             )}
           </div>
@@ -494,7 +521,7 @@ function Uri({ uri }: { uri: string }) {
         href={uri}
         target="_blank"
         rel="noopener noreferrer"
-        title={`Open source: ${uri}`}
+        title={t("libraries.openSource", { uri })}
         onClick={(e) => e.stopPropagation()}
       >
         {uri}
@@ -552,7 +579,7 @@ function Requirements({
       )}
       {errors.map((e) => (
         <span key={e} className="sb-wb-lib-dep-missing">
-          Requires {e}
+          {t("libraries.requires")} {e}
         </span>
       ))}
     </>
@@ -562,7 +589,7 @@ function Requirements({
 function RequirementList({ requirements }: { requirements: Requirement[] }) {
   return (
     <span>
-      Requires{" "}
+      {t("libraries.requires")}{" "}
       {requirements.map((r, i) => (
         <span key={r.uri} title={r.uri}>
           {i > 0 && ", "}
@@ -570,7 +597,9 @@ function RequirementList({ requirements }: { requirements: Requirement[] }) {
           <span
             className={`sb-wb-lib-dep-state${r.installed ? "" : " sb-wb-lib-dep-missing"}`}
           >
-            {r.installed ? " (installed)" : " (not installed)"}
+            {r.installed
+              ? t("libraries.requiresInstalled")
+              : t("libraries.requiresNotInstalled")}
           </span>
         </span>
       ))}
@@ -603,8 +632,8 @@ function Card({ libs, lib }: { libs: Libraries; lib: AvailableLibrary }) {
             disabled={busy}
             onClick={() => void libs.install(lib.uri, key)}
           >
-            <Busy busy={busy} busyLabel="Installing…">
-              Install
+            <Busy busy={busy} busyLabel={t("libraries.installing")}>
+              {t("libraries.install")}
             </Busy>
           </Button>
         )}
@@ -613,7 +642,7 @@ function Card({ libs, lib }: { libs: Libraries; lib: AvailableLibrary }) {
       {(lib.requirements.length > 0 || !!lib.requireErrors?.length) && (
         <div
           className="sb-wb-lib-deps"
-          title="Installing it installs what it requires too"
+          title={t("libraries.requiresNote")}
         >
           <Requirements
             requirements={lib.requirements}
