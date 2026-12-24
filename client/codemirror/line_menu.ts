@@ -7,6 +7,7 @@ import {
 } from "@codemirror/state";
 import type { Client } from "../client.ts";
 import type { PopupEntry } from "../components/popup_menu.ts";
+import { t, tMarkupButtonLabel, tMarkupGroup } from "../i18n/index.ts";
 import {
   buttonHint,
   buttonLabel,
@@ -131,7 +132,13 @@ function taskStateEntries(
   const custom =
     isBuiltin || states.includes(current) ? states : [...states, current];
   const all: [string, string, string][] = [
-    ...BUILTIN_TASK_STATES,
+    ...BUILTIN_TASK_STATES.map(
+      ([state, label, icon]): [string, string, string] => [
+        state,
+        t(state === " " ? "editor.taskNotDone" : "editor.taskDone") || label,
+        icon,
+      ],
+    ),
     ...custom
       .filter((s) => s !== " " && s.toLowerCase() !== "x")
       .map((s): [string, string, string] => [s, s, "circle"]),
@@ -221,7 +228,7 @@ function deleteEntries(
     {
       ...widgetMenuItem(
         "remove",
-        isFrontmatter ? "Delete frontmatter" : "Delete",
+        isFrontmatter ? t("editor.deleteFrontmatter") : t("common.delete"),
       ),
       run: () =>
         onRun(() => {
@@ -238,7 +245,7 @@ function deleteEntries(
     ...(isFrontmatter
       ? [
           {
-            ...widgetMenuItem("deletePage", "Delete page"),
+            ...widgetMenuItem("deletePage", t("editor.deletePage")),
             run: () =>
               onRun(
                 () =>
@@ -354,7 +361,7 @@ function addTagEntries(
   return [
     {
       kind: "item",
-      label: "Add tag",
+      label: t("editor.addTag"),
       icon: () => menuIcon("tag"),
       run: () => onRun(() => addTag(client.editorView, client)),
     },
@@ -380,7 +387,7 @@ function lineButtonEntries(
   if (task) {
     entries.push({
       kind: "submenu",
-      label: "Set state",
+      label: t("editor.setState"),
       icon: () => menuIcon("check-square"),
       entries: taskStateEntries(client, task, taskStates, onRun),
     });
@@ -389,7 +396,7 @@ function lineButtonEntries(
   for (const button of buttonsFor(markupButtons(client, "line"), nodes)) {
     const entry: PopupEntry = {
       kind: "item",
-      label: buttonLabel(button),
+      label: tMarkupButtonLabel(buttonLabel(button)),
       icon: () => menuIcon(button.icon),
       hint: buttonHint(client, button),
       current:
@@ -407,7 +414,7 @@ function lineButtonEntries(
       groups.set(button.group, group);
       entries.push({
         kind: "submenu",
-        label: button.group,
+        label: tMarkupGroup(button.group),
         icon: () => menuIcon(button.icon),
         entries: group,
       });

@@ -25,6 +25,19 @@ import type { RowSummary } from "../../../../plug-api/ui/tree_types.ts";
 import { TreeView } from "../../../../plug-api/ui/tree_view.tsx";
 import type { Client } from "../../../client.ts";
 import { CloseIcon } from "../../../components/chrome_icons.tsx";
+import {
+  t,
+  tViewAction,
+  tViewDropdownAllLabel,
+  tViewDropdownOption,
+  tViewDropdownPlaceholder,
+  tViewHelpText,
+  tViewLabel,
+  tViewPlaceholder,
+  tViewSegment,
+  tViewTitle,
+  useLocale,
+} from "../../../i18n/index.ts";
 import { shouldFocusModalFilter } from "../../../lib/mobile.ts";
 import { resize } from "../../navigator.ts";
 import { inferColumns } from "../../table_model.ts";
@@ -76,6 +89,7 @@ export function NavRoot({
   /** The flex mode for a dock; the modal sizes to its own content. */
   mode?: number | string;
 }) {
+  useLocale();
   const engine = engineFor(slot);
   const { pending, visible: loading } = useLoading(engine.loading);
   const [view, setView] = useState<ActiveView | undefined>(undefined);
@@ -269,16 +283,38 @@ export function NavRoot({
   } = derived;
 
   const isDock = slot !== "modal";
+  const viewName = view?.name ?? "";
+  const activeSegLabel = segments?.[segmentIndex]?.label;
   const placeholder =
-    segments?.[segmentIndex]?.placeholder ?? view?.meta.placeholder ?? "Filter";
+    tViewPlaceholder(
+      viewName,
+      activeSegLabel,
+      segments?.[segmentIndex]?.placeholder ?? view?.meta.placeholder,
+    ) ?? t("common.filter");
   const noFilter = !!view?.meta.noFilter;
-  const helpText = segments?.[segmentIndex]?.helpText ?? view?.meta.helpText;
+  const helpText = tViewHelpText(
+    viewName,
+    activeSegLabel,
+    segments?.[segmentIndex]?.helpText ?? view?.meta.helpText,
+  );
+  const displayTitle = view
+    ? view.meta.label
+      ? tViewLabel(view.name, view.meta.label)
+      : tViewTitle(view.name, view.meta.title)
+    : "";
+  const localizedActions = view?.meta.actions?.map((a) => ({
+    ...a,
+    label: tViewAction(a.label),
+  }));
 
   // With segments, the dropdown shares their row; without, it gets its own.
   const dropdown = view?.meta.dropdown && (
     <select
       className="sb-select sb-nav-dropdown"
-      aria-label={view.meta.dropdown.placeholder ?? "Filter"}
+      aria-label={
+        tViewDropdownPlaceholder(viewName, view.meta.dropdown.placeholder) ??
+        t("common.filter")
+      }
       // Options are addressed by index: an option's value need not be a
       // string, and the DOM attribute would flatten it into one.
       value={dropdownIndex >= 0 ? String(dropdownIndex) : ""}
@@ -294,10 +330,13 @@ export function NavRoot({
     >
       {/* The built-in "All": no filtering. allLabel names it explicitly;
             absent that, it's always "All". */}
-      <option value="">{view.meta.dropdown.allLabel ?? "All"}</option>
+      <option value="">
+        {tViewDropdownAllLabel(viewName, view.meta.dropdown.allLabel) ??
+          t("common.all")}
+      </option>
       {(view.dropdownOptions ?? []).map((o, i) => (
         <option key={i} value={String(i)}>
-          {o.label}
+          {tViewDropdownOption(viewName, o.label)}
         </option>
       ))}
     </select>
@@ -359,22 +398,18 @@ export function NavRoot({
     >
       <div className={`sb-nav-header${noFilter ? " sb-nav-no-filter" : ""}`}>
         <div className="sb-nav-header-row">
-          {view && (
-            <label className="sb-nav-title">
-              {view.meta.label ?? view.meta.title}
-            </label>
-          )}
+          {view && <label className="sb-nav-title">{displayTitle}</label>}
           {/* A native view's segments are tabs that swap its whole body, so
               they sit with the title rather than under a filter */}
           {NativeBody && segments && (
             <SegmentedControl
               items={segments.map((s) => ({
-                label: s.label,
+                label: tViewSegment(viewName, s.label),
                 badge: badges[s.label],
               }))}
               activeIndex={segmentIndex}
               onPick={cmd.pickSegment}
-              ariaLabel="Tabs"
+              ariaLabel={t("nav.tabsLabel")}
             />
           )}
           <input
@@ -389,9 +424,7 @@ export function NavRoot({
             // A filterless view's input only holds focus for the panel's
             // keys; it takes no typing, so it needs no on-screen keyboard
             inputMode={noFilter ? "none" : undefined}
-            aria-label={
-              noFilter ? (view?.meta.label ?? view?.meta.title) : undefined
-            }
+            aria-label={noFilter ? displayTitle : undefined}
             value={phrase}
             onInput={(e) => {
               // Whatever slipped past the keydown swallow (paste, IME) would
@@ -453,8 +486,8 @@ export function NavRoot({
           <button
             type="button"
             className="sb-nav-close"
-            title="Close"
-            aria-label="Close"
+            title={t("common.close")}
+            aria-label={t("common.close")}
             onClick={() => void cmd.close()}
           >
             <CloseIcon />
@@ -469,27 +502,30 @@ export function NavRoot({
             }
           >
             <SegmentedControl
-              items={segments.map((s, i) => ({
-                label: s.label,
-                icon: view?.segmentIcons?.[i],
-                // Say the prefix explicitly because it is not otherwise displayed.
-                tooltip: s.prefix ? `${s.label} (${s.prefix})` : undefined,
-              }))}
+              items={segments.map((s, i) => {
+                const segLabel = tViewSegment(viewName, s.label);
+                return {
+                  label: segLabel,
+                  icon: view?.segmentIcons?.[i],
+                  // Say the prefix explicitly because it is not otherwise displayed.
+                  tooltip: s.prefix ? `${segLabel} (${s.prefix})` : undefined,
+                };
+              })}
               activeIndex={segmentIndex}
               onPick={cmd.pickSegment}
-              ariaLabel="Segments"
+              ariaLabel={t("nav.segmentsLabel")}
             />
             {dropdown}
             {spaceTree && view && (
               <div className="sb-nav-tree-actions">
                 <RowMenu
-                  label="Space tree actions"
+                  label={t("nav.spaceTreeActions")}
                   tabIndex={0}
                   items={[
                     // The folder actions that also work on the top of the
                     // space, run on the tree's root
                     ...rowActionItems({
-                      actions: view.meta.actions ?? [],
+                      actions: localizedActions ?? [],
                       icons: view.actionIcons,
                       mask: view.rowState?.byPath?.get("")?.actions,
                       readOnly,
@@ -501,13 +537,13 @@ export function NavRoot({
                         }),
                     }),
                     {
-                      label: "Collapse all folders",
+                      label: t("nav.collapseAllFolders"),
                       icon: iconElement("square-minus"),
                       disabled: treeFiltering || openFolders === 0,
                       run: cmd.collapseAllFolders,
                     },
                     {
-                      label: "Expand all folders",
+                      label: t("nav.expandAllFolders"),
                       icon: iconElement("square-plus"),
                       disabled:
                         treeFiltering || openFolders === folderPaths.size,
@@ -527,14 +563,10 @@ export function NavRoot({
           <div className="sb-nav-error sb-nav-error-inline">{error}</div>
         )}
         {segmentUnavailable && (
-          <div className="sb-nav-notice">
-            This segment is unavailable right now
-          </div>
+          <div className="sb-nav-notice">{t("nav.segmentUnavailable")}</div>
         )}
         {dropdownUnavailable && (
-          <div className="sb-nav-notice">
-            This selection is unavailable right now
-          </div>
+          <div className="sb-nav-notice">{t("nav.dropdownUnavailable")}</div>
         )}
         {view?.notice && !error ? (
           <div className="sb-nav-empty-state" role="status">
@@ -598,7 +630,7 @@ export function NavRoot({
                       : null
                 : undefined
             }
-            actions={view.meta.actions}
+            actions={localizedActions}
             actionIcons={view.actionIcons}
             rowState={view.rowState}
             hasIcon={!!view.meta.hasRowIcon}
@@ -647,7 +679,7 @@ export function NavRoot({
                         });
                       } catch (error) {
                         client.ui.flashNotification(
-                          `Upload failed: ${String(error)}`,
+                          t("nav.uploadFailed", { error: String(error) }),
                           "error",
                         );
                       }
@@ -665,7 +697,7 @@ export function NavRoot({
             rows={listItems.map((entry) => entry?.row)}
             columns={tableColumns}
             client={client}
-            actions={view.meta.actions}
+            actions={localizedActions}
             actionIcons={view.actionIcons}
             rowState={view.rowState}
             readOnly={readOnly}
@@ -702,7 +734,7 @@ export function NavRoot({
             selectedIndex={activeIndex}
             showEmpty={!canCreate}
             emptyText={view.meta.emptyText}
-            actions={view.meta.actions}
+            actions={localizedActions}
             actionIcons={view.actionIcons}
             rowState={view.rowState}
             hasIcon={!!view.meta.hasRowIcon}
@@ -735,8 +767,9 @@ export function NavRoot({
         ) : null}
         {truncated > 0 && !fatalError && (
           <div className="sb-nav-row sb-nav-more">
-            {truncated} more {truncated === 1 ? "match" : "matches"} — keep
-            typing
+            {t(truncated === 1 ? "nav.moreMatchesOne" : "nav.moreMatchesMany", {
+              count: truncated,
+            })}
           </div>
         )}
         {/* A tree pins its create row below the whole tree: there is no

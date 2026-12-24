@@ -6,6 +6,7 @@ import {
   widgetMenuItem,
 } from "../../../codemirror/widgets/widget_menu.ts";
 import { togglePopupMenu } from "../../../components/popup_menu.ts";
+import { t, useLocale } from "../../../i18n/index.ts";
 
 /**
  * A docked view's ⋯ menu: the same button and popup as a `${…}` widget's, for
@@ -20,6 +21,7 @@ export function ViewActionsMenu({
   definition?: Ref;
   copy?: () => Promise<void>;
 }) {
+  useLocale();
   const close = useRef<() => void>();
   useEffect(() => () => close.current?.(), []);
   if (!definition && !copy) return null;
@@ -29,17 +31,19 @@ export function ViewActionsMenu({
         type="button"
         className="sb-nav-actions"
         data-button="menu"
-        title="Widget actions"
-        aria-label="Widget actions"
+        title={t("nav.widgetActions")}
+        aria-label={t("nav.widgetActions")}
         aria-haspopup="menu"
         onClick={(e) => {
           e.stopPropagation();
           const button = e.currentTarget;
           const entries = [
             ...(definition
-              ? [widgetMenuItem("definition", "Go to definition")]
+              ? [widgetMenuItem("definition", t("nav.goToDefinition"))]
               : []),
-            ...(copy ? [widgetMenuItem("copy", "Copy as Markdown")] : []),
+            ...(copy
+              ? [widgetMenuItem("copy", t("common.copyAsMarkdown"))]
+              : []),
           ];
           close.current = togglePopupMenu(button, entries, {
             onPick: (id) => {

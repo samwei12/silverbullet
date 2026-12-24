@@ -1,3 +1,5 @@
+import { t } from "../../i18n/index.ts";
+
 /**
  * Whether this client may write a path, as `Client.writeAccess` answers:
  * `folder` names the read-only folder that is the reason, when one is (not
@@ -17,5 +19,7 @@ export function readOnlyNote(
   fallback: string,
 ): string | undefined {
   if (access.writable) return undefined;
-  return access.folder ? `${access.folder}/ is read-only for you.` : fallback;
+  return access.folder
+    ? t("common.readOnlyFolder", { folder: access.folder })
+    : fallback;
 }

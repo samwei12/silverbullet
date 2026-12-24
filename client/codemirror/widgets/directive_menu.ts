@@ -3,6 +3,7 @@
 // the ⋮ line handle on its first line
 import type { Client } from "../../client.ts";
 import type { PopupEntry } from "../../components/popup_menu.ts";
+import { t } from "../../i18n/index.ts";
 import type { RenderContext } from "../../markdown_renderer/compose.ts";
 import { evaluateExpression } from "../../markdown_renderer/compose_client.ts";
 import { EDIT_QUERY_COMMAND } from "../../navigator/views/workbench.ts";
@@ -50,15 +51,19 @@ export function directiveMenuEntries(
     group([
       caps.edit &&
         (mode === "rendered"
-          ? widgetMenuItem("edit", "Edit source")
-          : widgetMenuItem("show", "Show result")),
-      caps.edit && caps.query && widgetMenuItem("query", "Edit in Workbench"),
+          ? widgetMenuItem("edit", t("editor.editSource"))
+          : widgetMenuItem("show", t("editor.showResult"))),
+      caps.edit &&
+        caps.query &&
+        widgetMenuItem("query", t("editor.editInWorkbench")),
     ]),
     group([
-      caps.edit && caps.bake && widgetMenuItem("bake", "Bake into page"),
+      caps.edit &&
+        caps.bake &&
+        widgetMenuItem("bake", t("editor.bakeIntoPage")),
       mode === "rendered" &&
         caps.copy &&
-        widgetMenuItem("copy", "Copy as Markdown"),
+        widgetMenuItem("copy", t("common.copyAsMarkdown")),
     ]),
   ]);
 }

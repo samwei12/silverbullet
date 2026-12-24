@@ -46,6 +46,12 @@ import {
   profileMenuLabel,
 } from "./components/profile_button.tsx";
 import { TopBar } from "./components/top_bar.tsx";
+import {
+  t,
+  tActionButtonDescription,
+  tKnownMessage,
+  useLocale,
+} from "./i18n/index.ts";
 import { installKeyboardViewport } from "./lib/keyboard_viewport.ts";
 import { markupButtons, markupSurfaces } from "./lib/markup_buttons.ts";
 import { toggleMobileDock } from "./navigator/navigator.ts";
@@ -196,7 +202,7 @@ export class MainUI {
       notification: {
         id,
         type,
-        message,
+        message: tKnownMessage(message),
         date: new Date(),
         actions,
         persistent,
@@ -312,7 +318,7 @@ export class MainUI {
     return new Promise((resolve) => {
       this.viewDispatch({
         type: "show-prompt",
-        message,
+        message: tKnownMessage(message),
         defaultValue,
         password: options?.password,
         callback: (value: string | undefined) => {
@@ -403,7 +409,7 @@ export class MainUI {
     return new Promise((resolve) => {
       this.viewDispatch({
         type: "show-confirm",
-        message,
+        message: tKnownMessage(message),
         destructive: options?.destructive,
         callback: (value: boolean) => {
           this.viewDispatch({ type: "hide-confirm" });
@@ -415,6 +421,7 @@ export class MainUI {
   }
 
   ViewComponent() {
+    useLocale();
     const [viewState, dispatch] = useReducer(reducer, initialViewState);
     this.viewState = viewState;
     this.viewDispatch = dispatch;
@@ -659,7 +666,7 @@ export class MainUI {
                         ? "keyboard-off"
                         : "keyboard",
                     ),
-                    description: "Browse without keyboard",
+                    description: t("topBar.browseWithoutKeyboard"),
                     pressed: viewState.uiOptions.browseMode,
                     class: viewState.uiOptions.browseMode
                       ? "sb-enabled"
@@ -676,7 +683,7 @@ export class MainUI {
               ? [
                   {
                     icon: iconComponent("ellipsis-vertical"),
-                    description: "Open Menu",
+                    description: t("topBar.openMenu"),
                     class: "expander",
                     callback: () => {
                       document
@@ -701,7 +708,9 @@ export class MainUI {
               )
               .map((button) => {
                 const isProfileButton = button.icon === "profile";
-                let description = button.description || "";
+                let description = button.description
+                  ? tActionButtonDescription(button.description)
+                  : "";
                 if (button.command) {
                   const cmd = viewState.commands.get(button.command);
                   if (cmd) {
@@ -749,7 +758,7 @@ export class MainUI {
                       : button.run ||
                         (() => {
                           this.flashNotification(
-                            "actionButton did not specify a command or run() callback",
+                            t("topBar.actionButtonMissingCallback"),
                             "error",
                           );
                         }),

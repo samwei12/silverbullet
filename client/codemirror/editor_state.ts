@@ -48,6 +48,7 @@ import type { Path } from "@silverbulletmd/silverbullet/lib/ref";
 import type { ClickEvent } from "@silverbulletmd/silverbullet/type/client";
 import type { Client } from "../client.ts";
 import { disableSpellcheck } from "../codemirror/spell_checking.ts";
+import { tCodeMirrorPhrases } from "../i18n/index.ts";
 import { languageFor, lazyLanguages, loadLanguageFor } from "../languages.ts";
 import { isValidEditor } from "../lib/command_filters.ts";
 import { decorationIconElement } from "./util.ts";
@@ -110,21 +111,6 @@ export const readOnlyChangeFilter = EditorState.changeFilter.of((tr) => {
   return false;
 });
 
-// CodeMirror labels its find bar in lowercase ("next", "match case"); every
-// other button and label in SilverBullet is sentence case.
-const sentenceCasePhrases = EditorState.phrases.of({
-  next: "Next",
-  previous: "Previous",
-  all: "All",
-  "match case": "Match case",
-  regexp: "Regexp",
-  "by word": "Whole word",
-  replace: "Replace",
-  "replace all": "Replace all",
-  close: "Close",
-  go: "Go",
-});
-
 export function buildEditorExtensions(
   client: Client,
   mode: EditorMode,
@@ -185,6 +171,7 @@ export function buildSharedEditorExtensions(
   client.commandKeyHandlerCompartment = new Compartment();
   client.vimCompartment = new Compartment();
   client.themeCompartment = new Compartment();
+  client.phrasesCompartment = new Compartment();
   const commandKeyBindings = client.commandKeyHandlerCompartment.of(
     createCommandKeyBindings(client, mode, readOnly),
   );
@@ -245,7 +232,7 @@ export function buildSharedEditorExtensions(
     ),
     selectionEdges,
     selectedWidgets,
-    sentenceCasePhrases,
+    client.phrasesCompartment.of(EditorState.phrases.of(tCodeMirrorPhrases())),
     regularKeyBindings,
     closeBrackets(),
     keyboardAwareTooltips,

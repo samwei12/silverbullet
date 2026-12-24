@@ -5,6 +5,7 @@ import {
   space,
 } from "@silverbulletmd/silverbullet/syscalls";
 import type { CommandHook } from "../plugos/hooks/command.ts";
+import { t } from "../i18n/index.ts";
 import { openCommand } from "./navigator.ts";
 import { REVISIONS_CHANGED_EVENT } from "./views/revisions_constants.ts";
 
@@ -98,7 +99,7 @@ async function createSnapshot(): Promise<void> {
     return;
   }
   await editor.flashNotification(
-    committed ? "Snapshot created" : "Nothing to snapshot",
+    t(committed ? "notify.snapshotCreated" : "notify.nothingToSnapshot"),
   );
   await events.dispatchEvent(REVISIONS_CHANGED_EVENT, {});
 }
@@ -109,10 +110,9 @@ async function createSnapshot(): Promise<void> {
  * Library/Config edit on a client that has already moved or closed a view.
  */
 async function resetAllViews(): Promise<void> {
-  const confirmed = await editor.confirm(
-    "Reset every view to this space's defaults? Your own dock, size and open/closed choices will be forgotten.",
-    { destructive: true },
-  );
+  const confirmed = await editor.confirm(t("confirm.resetAllViews"), {
+    destructive: true,
+  });
   if (!confirmed) return;
   await datastore.batchDeletePrefix(["navigator"]);
   location.reload();

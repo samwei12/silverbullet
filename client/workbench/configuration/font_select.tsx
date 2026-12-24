@@ -10,14 +10,18 @@ import type { ThemeInfo } from "@silverbulletmd/silverbullet/lib/themes";
 import { Input, Select } from "@silverbulletmd/silverbullet/ui";
 import { useEffect, useState } from "preact/hooks";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import type { TypedField } from "./options_section.tsx";
 
 const CUSTOM = "\u0000custom";
 
-const GROUPS: [FontEntry["kind"], string][] = [
-  ["sans", "Sans"],
-  ["serif", "Serif"],
-  ["mono", "Mono"],
+const GROUPS: [
+  FontEntry["kind"],
+  "font.group.sans" | "font.group.serif" | "font.group.mono",
+][] = [
+  ["sans", "font.group.sans"],
+  ["serif", "font.group.serif"],
+  ["mono", "font.group.mono"],
 ];
 
 /**
@@ -130,13 +134,13 @@ export function FontSelect(props: {
         <option value="">
           {defaultFontLabel(available, props.slot, theme)}
         </option>
-        {groups.map(([kind, title]) => {
+        {groups.map(([kind, titleKey]) => {
           const fonts = Object.entries(available).filter(
             ([key, f]) => usableEntry(available, key) && f.kind === kind,
           );
           if (fonts.length === 0) return null;
           return (
-            <optgroup key={kind} label={title}>
+            <optgroup key={kind} label={t(titleKey)}>
               {fonts.map(([key, f]) => (
                 <option key={key} value={key} style={{ fontFamily: f.family }}>
                   {f.name}
@@ -145,13 +149,13 @@ export function FontSelect(props: {
             </optgroup>
           );
         })}
-        <option value={CUSTOM}>Custom…</option>
+        <option value={CUSTOM}>{t("font.custom")}</option>
       </Select>
       {isCustom && (
         <Input
-          aria-label={`${props.label}, CSS font-family`}
+          aria-label={t("font.customAria", { label: props.label })}
           disabled={props.disabled}
-          placeholder="e.g. Georgia, serif"
+          placeholder={t("font.customPlaceholder")}
           value={value}
           onInput={(e) => props.onType(e.currentTarget.value || undefined)}
           {...props.typed}

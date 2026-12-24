@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { CONFIG_PATH } from "../../config_management/config_page.ts";
+import { t, useLocale } from "../../i18n/index.ts";
 import { ResizeHandle } from "../../../plug-api/ui/resize_handle.tsx";
 import { SegmentedControl } from "../../../plug-api/ui/segmented_control.tsx";
 import { QueryPane } from "../query/query_pane.tsx";
@@ -32,6 +33,7 @@ export function DataView({
   schemas,
   focusTarget,
 }: TabProps) {
+  useLocale();
   useModel(data);
   useModel(builder);
   // Loaded while the tab is, so Declare works from the Objects view too
@@ -76,7 +78,7 @@ export function DataView({
   const togglePinned = (name: string) => {
     savePins(togglePin(pinnedTags(client.config), name)).catch((e) =>
       client.ui.flashNotification(
-        `Couldn't pin ${name}: ${e.message}`,
+        t("data.pinFailed", { name, message: e.message }),
         "error",
       ),
     );
@@ -90,10 +92,16 @@ export function DataView({
   const state = !entry
     ? ""
     : entry.builtIn
-      ? "built-in schema"
+      ? t("data.builtInSchema")
       : entry.defined
-        ? "schema defined"
-        : "no schema";
+        ? t("data.schemaDefined")
+        : t("data.noSchema");
+
+  const localizedViews = VIEWS.map((v) => ({
+    ...v,
+    label: t(`data.${v.view}`),
+    tooltip: t(`data.${v.view}Tooltip`),
+  }));
 
   return (
     <div className="sb-workbench sb-wbq-root">
@@ -116,7 +124,7 @@ export function DataView({
         />
         <div className="sb-wbd-main">
           <ResizeHandle
-            label="Resize the tag list"
+            label={t("data.resizeTagList")}
             className="sb-wbd-resize-list"
             size={() => data.listWidth}
             onResize={(w, commit) => data.setWidth("list", w, commit)}
@@ -127,11 +135,14 @@ export function DataView({
             <span className="sb-wbd-title">{label}</span>
             {entry ? (
               <span className="sb-wbd-meta">
-                {entry.count} {entry.count === 1 ? "object" : "objects"} ·{" "}
+                {t(entry.count === 1 ? "data.objectOne" : "data.objectMany", {
+                  count: entry.count,
+                })}{" "}
+                ·{" "}
                 <button
                   type="button"
                   className="sb-wbq-link"
-                  title="Show the tag's schema"
+                  title={t("data.showTagSchema")}
                   onClick={() => data.showView("schema")}
                 >
                   {state}
@@ -140,14 +151,14 @@ export function DataView({
             ) : null}
             <span className="sb-wbq-spacer" />
             <SegmentedControl
-              items={VIEWS}
+              items={localizedViews}
               activeIndex={VIEWS.findIndex((v) => v.view === data.view)}
               onPick={(i) => data.showView(VIEWS[i].view)}
-              ariaLabel="View"
+              ariaLabel={t("data.viewLabel")}
             />
           </div>
           <label className="sb-wbq-tagpick">
-            <span>Tag</span>
+            <span>{t("data.tagLabel")}</span>
             <select
               className="sb-select"
               value={data.selected}

@@ -1,12 +1,12 @@
 import { Button, Select } from "@silverbulletmd/silverbullet/ui";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import {
   deviceThemeNote,
   missingThemeOption,
   previewPage,
   themeGroups,
-  UNSET_THEME_LABEL,
 } from "./theme_options.ts";
 
 /**
@@ -86,11 +86,11 @@ export function ThemeSelect(props: {
         }}
       >
         {missing && <option value={missing.value}>{missing.label}</option>}
-        <option value="">{UNSET_THEME_LABEL}</option>
+        <option value="">{t("theme.unsetLabel")}</option>
         {(
           [
-            ["Light", groups.light],
-            ["Dark", groups.dark],
+            [t("theme.group.light"), groups.light],
+            [t("theme.group.dark"), groups.dark],
           ] as const
         ).map(
           ([title, list]) =>
@@ -118,7 +118,7 @@ export function ThemeSelect(props: {
                 );
             }}
           >
-            Use space default
+            {t("theme.useSpaceDefault")}
           </Button>
         </div>
       )}

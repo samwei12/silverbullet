@@ -5,6 +5,7 @@ import { EditorSelection, type Extension } from "@codemirror/state";
 import { type EditorView, ViewPlugin } from "@codemirror/view";
 import { h, render } from "preact";
 import type { Client } from "../client.ts";
+import { t, tMarkupButtonLabel } from "../i18n/index.ts";
 import {
   buttonHint,
   buttonLabel,
@@ -102,7 +103,7 @@ export function selectionBubblePlugin(client: Client): Extension {
     const bubble = document.createElement("div");
     bubble.className = "sb-selection-bubble";
     bubble.setAttribute("role", "toolbar");
-    bubble.setAttribute("aria-label", "Formatting");
+    bubble.setAttribute("aria-label", t("editor.formatting"));
     // Keeps the editor's focus and selection
     bubble.addEventListener("mousedown", (e) => e.preventDefault());
 
@@ -162,7 +163,7 @@ export function selectionBubblePlugin(client: Client): Extension {
       if (matching.length === 0) return hide();
       render(
         matching.map(({ button, key }) => {
-          const label = buttonLabel(button);
+          const label = tMarkupButtonLabel(buttonLabel(button));
           const hint = buttonHint(client, button);
           return h(
             "button",

@@ -2,6 +2,7 @@ import {
   resolveTheme,
   type ThemeInfo,
 } from "@silverbulletmd/silverbullet/lib/themes";
+import { t } from "../../i18n/index.ts";
 
 export const UNSET_THEME_LABEL = "Default (follows system)";
 
@@ -29,8 +30,11 @@ export function deviceThemeNote(
   if (override === undefined) return undefined;
   const name =
     themes.find((t) => t.page === override)?.displayName ??
-    override.split("/").pop();
-  return `This device uses ${name}${previewing ? " and returns to it after saving" : ""}`;
+    override.split("/").pop() ??
+    "";
+  return t(previewing ? "theme.deviceNotePreviewing" : "theme.deviceNote", {
+    name,
+  });
 }
 
 /** A leading option for a set theme that isn't installed, so the select doesn't show a blank. */
@@ -39,7 +43,10 @@ export function missingThemeOption(
   themes: ThemeInfo[],
 ): { value: string; label: string } | undefined {
   if (!value || themes.some((t) => t.page === value)) return undefined;
-  return { value, label: `${value.split("/").pop()} (not installed)` };
+  return {
+    value,
+    label: t("theme.missingOption", { name: value.split("/").pop() ?? value }),
+  };
 }
 
 /** The theme page to preview, or undefined to show the real one: a hidden tab or an unchanged value previews nothing, and unset follows the system. */

@@ -1,4 +1,5 @@
 import { editor, system } from "@silverbulletmd/silverbullet/syscalls";
+import { tCommandLabel } from "../../i18n/index.ts";
 import { hide } from "../navigator.ts";
 import { type BuiltinView, baseMeta } from "./types.ts";
 
@@ -18,7 +19,10 @@ export const commandPalette: BuiltinView<CommandRow> = {
     title: "Commands",
     label: "Run",
     placeholder: "Command",
-    filterFields: { primary: { weight: 1.0, segments: true } },
+    filterFields: {
+      primary: { weight: 1.0, segments: true },
+      description: { weight: 0.9, segments: true },
+    },
     // Which commands apply (the cursor's context, the client's mode) and
     // which you ran last are both only true at the moment you ask.
     refreshOnOpen: true,
@@ -27,6 +31,8 @@ export const commandPalette: BuiltinView<CommandRow> = {
     refreshOn: ["plugs:loaded"],
   }),
   row: {
+    primary: (obj) => tCommandLabel(obj.name) ?? obj.name,
+    description: (obj) => (tCommandLabel(obj.name) ? obj.name : undefined),
     decorations: (obj) =>
       obj.hint
         ? [

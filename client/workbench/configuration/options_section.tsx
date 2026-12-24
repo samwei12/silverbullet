@@ -3,6 +3,15 @@ import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { Client } from "../../client.ts";
 import { toLua } from "../../config_management/managed_lua.ts";
+import {
+  t,
+  tConfigCategory,
+  tConfigCategoryDescription,
+  tConfigEnumOption,
+  tConfigOptionDescription,
+  tConfigOptionLabel,
+  useLocale,
+} from "../../i18n/index.ts";
 import { resolvedColor } from "../../space_theme.ts";
 import { type Action, copyText } from "../shared/action.ts";
 import { ActionMenu } from "../shared/action_menu.tsx";
@@ -19,7 +28,11 @@ type FieldDeps = { client: Client; model: ConfigurationModel; path: string };
 
 function matches({ path, schema }: UiSchema, phrase: string): boolean {
   if (!phrase) return true;
-  const text = `${schema.ui?.label ?? ""} ${schema.description ?? ""} ${path}`;
+  const label = schema.ui?.label ?? "";
+  const description = schema.description ?? "";
+  const localLabel = tConfigOptionLabel(path, label);
+  const localDesc = tConfigOptionDescription(path, description) ?? "";
+  const text = `${label} ${description} ${localLabel} ${localDesc} ${path}`;
   return text.toLowerCase().includes(phrase);
 }
 
@@ -45,40 +58,46 @@ export function OptionsSection(props: {
   showing: boolean;
 }) {
   const { client, model } = props;
+  useLocale();
   useFontPreview(client, (path) => model.valueOf(path));
   useAccentPreview(client, model.valueOf("accentColor") as string | undefined);
   const categories = visibleCategories(model, props.phrase);
   if (categories.length === 0) {
-    return <BlockNote>No options match.</BlockNote>;
+    return <BlockNote>{t("config.noOptionsMatch")}</BlockNote>;
   }
   return (
     <>
-      {categories.map(({ name, fields }) => (
-        <section
-          key={name}
-          className="sb-wb-cfg-category"
-          data-category={name}
-          aria-label={name}
-        >
-          <div className="sb-wb-cfg-head">
-            <h3 className="sb-wb-cfg-title">{name}</h3>
-            {model.source?.categories[name]?.description && (
-              <span className="sb-wb-muted">
-                {model.source.categories[name].description}
-              </span>
-            )}
-          </div>
-          {fields.map((field) => (
-            <OptionRow
-              key={field.path}
-              client={client}
-              model={model}
-              field={field}
-              showing={props.showing}
-            />
-          ))}
-        </section>
-      ))}
+      {categories.map(({ name, fields }) => {
+        const displayName = tConfigCategory(name);
+        const description = tConfigCategoryDescription(
+          name,
+          model.source?.categories[name]?.description,
+        );
+        return (
+          <section
+            key={name}
+            className="sb-wb-cfg-category"
+            data-category={name}
+            aria-label={displayName}
+          >
+            <div className="sb-wb-cfg-head">
+              <h3 className="sb-wb-cfg-title">{displayName}</h3>
+              {description && (
+                <span className="sb-wb-muted">{description}</span>
+              )}
+            </div>
+            {fields.map((field) => (
+              <OptionRow
+                key={field.path}
+                client={client}
+                model={model}
+                field={field}
+                showing={props.showing}
+              />
+            ))}
+          </section>
+        );
+      })}
     </>
   );
 }
@@ -91,21 +110,22 @@ function OptionRow(props: {
 }) {
   const { client, model } = props;
   const { path, schema } = props.field;
-  const label = schema.ui?.label || path;
+  const label = tConfigOptionLabel(path, schema.ui?.label || path);
+  const description = tConfigOptionDescription(path, schema.description);
   const modified = model.isModified(path);
   const writable = !!model.source?.access.writable;
   const actions: Action<FieldDeps>[] = [
     ...(modified && writable
       ? [
           {
-            label: "Reset to default",
+            label: t("common.resetToDefault"),
             icon: "revert" as const,
             run: async ({ model, path }: FieldDeps) => model.resetField(path),
           },
         ]
       : []),
     {
-      label: "Copy as Lua",
+      label: t("common.copyAsLua"),
       icon: "copy",
       // Meant for Library/Config, whose blocks always boot
       run: ({ client, model, path }) =>
@@ -128,8 +148,8 @@ function OptionRow(props: {
             />
           )}
         </div>
-        {schema.description && (
-          <div className="sb-wb-cfg-description">{schema.description}</div>
+        {description && (
+          <div className="sb-wb-cfg-description">{description}</div>
         )}
       </div>
       <div className="sb-wb-cfg-control">
@@ -216,7 +236,7 @@ const CONTROLS: Record<string, (p: ControlProps) => JSX.Element> = {
     return (
       <span class="sb-config-color">
         <ColorPicker
-          label={`${label} picker`}
+          label={t("config.colorPickerLabel", { label })}
           disabled={disabled}
           value={/^#[0-9a-f]{6}$/i.test(value ?? "") ? value : shown}
           onInput={set}
@@ -226,7 +246,7 @@ const CONTROLS: Record<string, (p: ControlProps) => JSX.Element> = {
           aria-label={label}
           disabled={disabled}
           type="text"
-          placeholder={`Theme default (${shown})`}
+          placeholder={t("config.themeDefaultColor", { color: shown })}
           value={value ?? ""}
           onInput={(e) => set(e.currentTarget.value)}
           {...typed}
@@ -250,7 +270,7 @@ const CONTROLS: Record<string, (p: ControlProps) => JSX.Element> = {
       onChange={(e) => commit(e.currentTarget.checked)}
     />
   ),
-  enum: ({ schema, label, disabled, value, commit }) => (
+  enum: ({ path, schema, label, disabled, value, commit }) => (
     <Select
       aria-label={label}
       disabled={disabled}
@@ -259,7 +279,7 @@ const CONTROLS: Record<string, (p: ControlProps) => JSX.Element> = {
     >
       {schema.enum.map((opt: string) => (
         <option key={opt} value={opt}>
-          {opt}
+          {tConfigEnumOption(path, opt)}
         </option>
       ))}
     </Select>
@@ -310,9 +330,7 @@ function Control(
   const { model, path } = props;
   const name = controlFor(props.schema);
   if (!name) {
-    return (
-      <span className="sb-wb-muted">Configure manually in Library/Config</span>
-    );
+    return <span className="sb-wb-muted">{t("config.configureManually")}</span>;
   }
   const Widget = CONTROLS[name];
   return (

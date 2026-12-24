@@ -1,6 +1,7 @@
 import type { Ref } from "@silverbulletmd/silverbullet/lib/ref";
 import type { ToolFence } from "@silverbulletmd/silverbullet/lib/library_pages";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import type { WidgetActionId } from "../../codemirror/widgets/widget_menu.ts";
 import {
   blockRank,
@@ -24,7 +25,7 @@ export type Action<Deps> = {
 
 export async function copyText(client: Client, text: string): Promise<void> {
   await client.clientSystem.localSyscall("editor.copyToClipboard", [text]);
-  client.ui.flashNotification("Copied");
+  client.ui.flashNotification(t("common.copied"));
 }
 
 /** Opens `ref` in the editor and hands it focus. */

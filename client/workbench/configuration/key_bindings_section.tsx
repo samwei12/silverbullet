@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Client } from "../../client.ts";
+import { t, useLocale } from "../../i18n/index.ts";
 import type { Action } from "../shared/action.ts";
 import { ActionMenu } from "../shared/action_menu.tsx";
 import { BlockNote } from "../shared/block_ui.tsx";
@@ -27,6 +28,7 @@ export function KeyBindingsSection(props: {
   phrase: string;
   showing: boolean;
 }) {
+  useLocale();
   const { client, model, showing } = props;
   const [recording, setRecording] = useState<Recording | null>(null);
   const isMac = model.source?.isMac ?? false;
@@ -87,7 +89,7 @@ export function KeyBindingsSection(props: {
     .map((c) => c.name)
     .sort();
   if (names.length === 0) {
-    return <BlockNote>No commands match.</BlockNote>;
+    return <BlockNote>{t("config.noCommandsMatch")}</BlockNote>;
   }
   const writable = !!model.source?.access.writable;
   return (
@@ -137,7 +139,7 @@ function BindingRow(props: {
     ...(writable && modified
       ? [
           {
-            label: "Reset",
+            label: t("keys.reset"),
             icon: "revert" as const,
             run: async ({ model, name }: RowDeps) => model.resetBinding(name),
           },
@@ -147,14 +149,14 @@ function BindingRow(props: {
       ? bindings.map((binding, slot) => ({
           label:
             bindings.length > 1
-              ? `Remove binding ${binding}`
-              : "Remove binding",
+              ? t("keys.removeBindingNamed", { binding })
+              : t("keys.removeBinding"),
           icon: "remove" as const,
           run: async ({ model, name }: RowDeps) => model.deleteSlot(name, slot),
         }))
       : []),
     {
-      label: "Run command",
+      label: t("common.runCommand"),
       icon: "open",
       run: async ({ client, name }) => {
         await client.runCommandByName(name);
@@ -192,8 +194,8 @@ function BindingRow(props: {
                 type="button"
                 className="sb-wb-cfg-chord"
                 disabled={!writable || recording !== null}
-                aria-label={`Record a new binding for ${name}`}
-                title="Click, then press the new keys"
+                aria-label={t("keys.recordNew", { name })}
+                title={t("keys.recordHint")}
                 onClick={() => record(slot)}
               >
                 <ChordDisplay binding={binding} />
@@ -207,8 +209,8 @@ function BindingRow(props: {
             <button
               type="button"
               className="sb-wb-cfg-add"
-              aria-label={`Record an alternate binding for ${name}`}
-              title="Add an alternate binding"
+              aria-label={t("keys.recordAlternate", { name })}
+              title={t("keys.addAlternate")}
               onClick={() => record(model.alternateSlot(name))}
             >
               +
@@ -221,8 +223,7 @@ function BindingRow(props: {
         <div
           className={`sb-wb-cfg-notice sb-wb-cfg-notice-${notice?.severity ?? "hint"}`}
         >
-          {notice?.message ??
-            "Enter to save the binding, Esc to cancel, ⌫ to undo a key."}
+          {notice?.message ?? t("keys.recordingHint")}
         </div>
       )}
     </div>

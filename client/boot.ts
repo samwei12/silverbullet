@@ -15,6 +15,7 @@ import {
   flushCachesAndUnregisterServiceWorker,
   unregisterServiceWorkers,
 } from "./service_worker/util.ts";
+import { applyCachedLocale } from "./i18n/client_i18n.ts";
 import { applyCachedTheme } from "./space_theme.ts";
 import "./lib/polyfills.ts";
 import { exportKey, importKey } from "@silverbulletmd/silverbullet/lib/crypto";
@@ -88,8 +89,9 @@ async function findEncryptionKey(
 }
 
 safeRun(async () => {
-  // Before anything awaits, so the first paint already uses the last fonts
-  // and theme.
+  // Before anything awaits, so the first paint already uses the last locale,
+  // fonts and theme.
+  applyCachedLocale();
   applyCachedFonts();
   const bootTheme = applyCachedTheme();
   consoleLog.install({

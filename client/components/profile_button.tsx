@@ -5,6 +5,7 @@ import {
 } from "../dashboard_navigation.ts";
 import type { FunctionalComponent } from "preact";
 import type { Client } from "../client.ts";
+import { t } from "../i18n/index.ts";
 import {
   logoutBrowserSession,
   saveCurrentEditor,
@@ -51,7 +52,7 @@ export function ProfileAvatar(
 /** The filter box's `label`, i.e. the mobile menu's only "who am I" header. */
 export function profileMenuLabel(profile: ProfileState): string {
   if (profile.status !== "signed-in") {
-    return "Not signed in";
+    return t("profile.notSignedIn");
   }
   return profile.fullName
     ? `${profile.fullName} (${profile.username})`
@@ -64,7 +65,7 @@ export function profileMenuHeader(profile: ProfileState): {
   subtitle?: string;
 } {
   if (profile.status !== "signed-in") {
-    return { title: "Not signed in" };
+    return { title: t("profile.notSignedIn") };
   }
   return profile.fullName
     ? { title: profile.fullName, subtitle: profile.username }
@@ -83,12 +84,12 @@ export function profileMenuItems(
   actions: ProfileMenuActions,
 ): MenuItem[] {
   if (profile.status !== "signed-in") {
-    return [{ name: "Sign in", run: actions.logIn }];
+    return [{ name: t("profile.signIn"), run: actions.logIn }];
   }
   return [
-    { name: "Edit profile", run: actions.editProfile },
-    { name: "Dashboard", run: actions.dashboard },
-    { name: "Sign out", run: actions.logOut },
+    { name: t("profile.editProfile"), run: actions.editProfile },
+    { name: t("profile.dashboard"), run: actions.dashboard },
+    { name: t("profile.signOut"), run: actions.logOut },
   ];
 }
 
@@ -116,7 +117,9 @@ export function editorProfileMenuItems(
           );
         } catch (error) {
           client.ui.flashNotification(
-            error instanceof Error ? error.message : "Could not log out",
+            error instanceof Error
+              ? error.message
+              : t("profile.couldNotLogOut"),
             "error",
           );
         }
@@ -129,10 +132,13 @@ export function editorProfileMenuItems(
         );
       } catch (error) {
         client.ui.flashNotification(
-          error instanceof Error ? error.message : "Could not log out",
+          error instanceof Error ? error.message : t("profile.couldNotLogOut"),
           "error",
           error instanceof LogoutSyncError
-            ? { timeout: 0, actions: [{ name: "Force logout", run: force }] }
+            ? {
+                timeout: 0,
+                actions: [{ name: t("profile.forceLogout"), run: force }],
+              }
             : undefined,
         );
       }

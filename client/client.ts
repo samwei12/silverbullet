@@ -4,7 +4,7 @@ import type {
 } from "@codemirror/autocomplete";
 import { history } from "@codemirror/commands";
 import { syntaxTree } from "@codemirror/language";
-import type { Compartment, EditorState } from "@codemirror/state";
+import { type Compartment, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { jitter, sleep } from "@silverbulletmd/silverbullet/lib/async";
@@ -58,6 +58,8 @@ import { DataStoreMQ } from "./data/mq.datastore.ts";
 import { ObjectIndex } from "./data/object_index.ts";
 import { MainUI } from "./editor_ui.tsx";
 import { EventInterest } from "./event_interest.ts";
+import { syncLocaleFromConfig } from "./i18n/client_i18n.ts";
+import { t, tCodeMirrorPhrases } from "./i18n/index.ts";
 import { setGitSyncStreamConnected } from "./git_sync_status.ts";
 import { hideBootIndicator, setBootStatus } from "./lib/boot_indicator.ts";
 import { isValidEditor } from "./lib/command_filters.ts";
@@ -261,6 +263,7 @@ export class Client implements ClientCore {
   indentUnitCompartment?: Compartment;
   undoHistoryCompartment?: Compartment;
   markdownLanguageCompartment?: Compartment;
+  phrasesCompartment?: Compartment;
 
   contentManager!: ContentManager;
   fullSyncCompleted = false;
@@ -710,7 +713,7 @@ export class Client implements ClientCore {
               .catch(console.error),
           );
         } else {
-          this.ui.flashNotification("Document changed elsewhere, reloading");
+          this.ui.flashNotification(t("notify.documentChangedReloading"));
           void this.reloadEditor();
         }
       },
@@ -994,13 +997,19 @@ export class Client implements ClientCore {
     }
 
     if (e instanceof LuaRuntimeError) {
-      this.ui.flashNotification(`Lua error: ${e.message}`, "error");
+      this.ui.flashNotification(
+        t("notify.luaError", { message: e.message }),
+        "error",
+      );
       const origin = resolveASTReference(e.sf.astCtx!);
       if (origin) {
         void client.navigate(origin);
       }
     } else {
-      this.ui.flashNotification(`Error: ${e.message}`, "error");
+      this.ui.flashNotification(
+        t("notify.error", { message: e.message }),
+        "error",
+      );
     }
   }
 
@@ -1138,10 +1147,7 @@ export class Client implements ClientCore {
         allPages = await this.space.fetchPageList();
       } catch (e) {
         console.error("Failed to list pages directly from space:", e);
-        this.ui.flashNotification(
-          "Could not fetch page list directly.",
-          "error",
-        );
+        this.ui.flashNotification(t("notify.pageListFetchFailed"), "error");
         return;
       }
       // An index-backed list landed while this listing was in flight
@@ -1558,13 +1564,13 @@ export class Client implements ClientCore {
       if (!result.ok) {
         if (result.reason === "missing") {
           this.ui.flashNotification(
-            `Anchor not found: $${anchorName}`,
+            t("notify.anchorNotFound", { name: anchorName }),
             "error",
           );
         } else {
           const pages = result.hits.map((h) => h.page).join(", ");
           this.ui.flashNotification(
-            `Duplicate anchor $${anchorName} on pages: ${pages}`,
+            t("notify.duplicateAnchor", { name: anchorName, pages }),
             "error",
           );
         }
@@ -1695,13 +1701,25 @@ export class Client implements ClientCore {
     }
   }
 
+  syncLocale(): void {
+    syncLocaleFromConfig(this.config);
+    if (this.editorView && this.phrasesCompartment) {
+      this.editorView.dispatch({
+        effects: this.phrasesCompartment.reconfigure(
+          EditorState.phrases.of(tCodeMirrorPhrases()),
+        ),
+      });
+    }
+  }
+
   /**
-   * Applies fonts, the theme and the current tooling's styles; scripts have
+   * Applies locale, fonts, the theme and the current tooling's styles; scripts have
    * run, so the config is final. The theme goes first: the styles' record
    * reads its sheets.
    */
   async loadCustomStyles(): Promise<void> {
     this.configLoaded = true;
+    this.syncLocale();
     this.applySpaceFonts();
     await this.applySpaceTheme();
     this.spaceStyles.load();
@@ -1854,11 +1872,13 @@ export class Client implements ClientCore {
           // so a single reload is enough
           void newServiceWorkerReady().then(() =>
             this.ui.flashNotification(
-              "A new version of SilverBullet client is available. Reload to update.",
+              t("notify.clientUpdateAvailable"),
               "warning",
               {
                 timeout: 0,
-                actions: [{ name: "Reload", run: () => location.reload() }],
+                actions: [
+                  { name: t("common.reload"), run: () => location.reload() },
+                ],
               },
             ),
           );

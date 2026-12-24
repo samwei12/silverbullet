@@ -1,5 +1,6 @@
 import { Button } from "@silverbulletmd/silverbullet/ui";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import { isNarrowScreen } from "../../lib/mobile.ts";
 import { viewTitle } from "../../navigator/navigator.ts";
 import { resolveMeta } from "../../navigator/registry.ts";
@@ -27,15 +28,13 @@ export function LayoutControl(props: {
       <dl>
         {summary.map((s) => (
           <div key={s.slot}>
-            <dt>{s.label}:</dt>
+            <dt>{t(`layout.slot.${s.slot}`)}:</dt>
             <dd>{s.text}</dd>
           </div>
         ))}
       </dl>
       {setElsewhere && (
-        <span className="sb-wb-muted">
-          Set in your own block of Library/Config
-        </span>
+        <span className="sb-wb-muted">{t("layout.setElsewhere")}</span>
       )}
       <span className="sb-wb-cfg-default-layout-actions">
         <Button
@@ -43,7 +42,7 @@ export function LayoutControl(props: {
           // A failed save shows in the tab's own error banner
           onClick={() => void saveCurrentLayout(model).catch(() => {})}
         >
-          Use current layout
+          {t("layout.useCurrent")}
         </Button>
         {modified && (
           <button
@@ -52,15 +51,11 @@ export function LayoutControl(props: {
             disabled={disabled}
             onClick={() => model.resetField(path)}
           >
-            Clear
+            {t("common.clear")}
           </button>
         )}
       </span>
-      {narrow && (
-        <span className="sb-wb-muted">
-          Widen the window to capture a layout
-        </span>
-      )}
+      {narrow && <span className="sb-wb-muted">{t("layout.widenHint")}</span>}
     </div>
   );
 }

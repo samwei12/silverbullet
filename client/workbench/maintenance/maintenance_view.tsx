@@ -5,6 +5,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { SegmentedControl } from "../../../plug-api/ui/segmented_control.tsx";
 import type { Client } from "../../client.ts";
+import { t, useLocale } from "../../i18n/index.ts";
 import { showView } from "../../navigator/navigator.ts";
 import { type Action, copyText, openRef } from "../shared/action.ts";
 import { ActionMenu } from "../shared/action_menu.tsx";
@@ -27,14 +28,6 @@ const SEVERITIES: { value: Severity | "all"; label: string }[] = [
   { value: "warning", label: "Warnings" },
   { value: "info", label: "Info" },
 ];
-
-const GROUPS: Record<MaintenanceGroup, string> = {
-  broken: "Broken links",
-  ambiguous: "Ambiguous links",
-  scripts: "Scripts and styles",
-  conflicts: "Merge conflicts",
-  deep: "Space-wide lint",
-};
 
 const ROW_LIMIT = 20;
 const fmt = (n: number) => n.toLocaleString();
@@ -82,6 +75,7 @@ export function MaintenanceView({
   focusTarget,
   maintenance,
 }: TabProps) {
+  useLocale();
   const { deepCheck } = maintenance;
   const instant = useWatched(maintenance, () => maintenance.instant);
   const deep = useWatched(deepCheck, () => deepCheck.state);
@@ -133,7 +127,11 @@ export function MaintenanceView({
   ) => {
     const open = !collapsed.has(g);
     return (
-      <section key={g} className="sb-wbm-group" aria-label={GROUPS[g]}>
+      <section
+        key={g}
+        className="sb-wbm-group"
+        aria-label={t(`maintenance.group.${g}`)}
+      >
         <GroupHeader
           group={g}
           count={rows.length}
@@ -160,8 +158,8 @@ export function MaintenanceView({
           ref={filterInput}
           type="search"
           className="sb-wb-filter"
-          placeholder="Filter problems"
-          aria-label="Filter problems"
+          placeholder={t("maintenance.filterProblems")}
+          aria-label={t("maintenance.filterProblems")}
           autocapitalize="off"
           autocorrect="off"
           spellcheck={false}
@@ -170,17 +168,23 @@ export function MaintenanceView({
         />
         <SegmentedControl
           items={SEVERITIES.map((s) => ({
-            label: `${s.label} ${counts[s.value]}`,
+            label: `${t(`maintenance.severity.${s.value}`)} ${counts[s.value]}`,
           }))}
           activeIndex={severity}
           onPick={setSeverity}
           takeFocus
-          ariaLabel="Show problems"
+          ariaLabel={t("maintenance.showProblems")}
         />
-        <ActionMenu actions={SPACE_ACTIONS} deps={client} />
+        <ActionMenu
+          actions={SPACE_ACTIONS.map((a) => ({
+            ...a,
+            label: t("maintenance.reindexSpace"),
+          }))}
+          deps={client}
+        />
       </div>
       <div className="sb-workbench-body">
-        {!instant && <BlockNote>Checking the space…</BlockNote>}
+        {!instant && <BlockNote>{t("maintenance.checkingSpace")}</BlockNote>}
         {instant &&
           INSTANT_GROUPS.map((g) => {
             const rows = inGroup(visible, g);
@@ -201,8 +205,19 @@ export function MaintenanceView({
         )}
       </div>
       <div className="sb-wb-footer">
-        <span>{plural(all.length, "problem")}</span>
-        {filtering && <span>{fmt(visible.length)} shown</span>}
+        <span>
+          {t(
+            all.length === 1
+              ? "maintenance.problemOne"
+              : "maintenance.problemMany",
+            { count: fmt(all.length) },
+          )}
+        </span>
+        {filtering && (
+          <span>
+            {t("maintenance.shownCount", { count: fmt(visible.length) })}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -214,7 +229,7 @@ function GroupHeader(props: {
   open: boolean;
   onToggle: () => void;
 }) {
-  const name = GROUPS[props.group];
+  const name = t(`maintenance.group.${props.group}`);
   const chevron = props.open ? "chevron-down" : "chevron-right";
   return (
     <button
@@ -231,7 +246,7 @@ function GroupHeader(props: {
 }
 
 function CleanGroup({ group }: { group: MaintenanceGroup }) {
-  const name = GROUPS[group];
+  const name = t(`maintenance.group.${group}`);
   return (
     <div className="sb-wbm-clean">
       <Icon name="check" size={14} class="sb-wbm-check" />

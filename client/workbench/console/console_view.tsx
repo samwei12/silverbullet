@@ -15,6 +15,7 @@ import { copyValue } from "../../codemirror/widgets/directive_actions.ts";
 import { togglePopupMenu } from "../../components/popup_menu.ts";
 import { expandRefreshTriggers } from "../../navigator/refresh_triggers.ts";
 import { copyText, openRef } from "../shared/action.ts";
+import { t, useLocale } from "../../i18n/index.ts";
 import type { TabProps } from "../tab.ts";
 import { consoleLog, type LogEntry } from "./console_log.ts";
 import type { ConsoleContext } from "./console_session.ts";
@@ -37,6 +38,7 @@ const FLASH_MS = 1000;
 const STICKY_SLACK_PX = 8;
 
 export function ConsoleView({ client, session, focusTarget }: TabProps) {
+  useLocale();
   const [context, setContext] = useState(session.context);
   const [pageName, setPageName] = useState(() => client.currentName());
   const closeContextMenu = useRef<() => void>();
@@ -148,8 +150,8 @@ export function ConsoleView({ client, session, focusTarget }: TabProps) {
         <input
           type="search"
           className="sb-wb-filter"
-          placeholder="Filter log"
-          aria-label="Filter log"
+          placeholder={t("console.filterLog")}
+          aria-label={t("console.filterLog")}
           autocapitalize="off"
           autocorrect="off"
           spellcheck={false}
@@ -157,17 +159,23 @@ export function ConsoleView({ client, session, focusTarget }: TabProps) {
           onInput={(e) => setPhrase(e.currentTarget.value)}
         />
         <SegmentedControl
-          items={SOURCES.map((s) => ({ label: s.label }))}
+          items={SOURCES.map((s) => ({
+            label: t(`console.source.${s.value}`),
+          }))}
           activeIndex={source}
           onPick={setSource}
           takeFocus
-          ariaLabel="Show entries from"
+          ariaLabel={t("console.showEntriesFrom")}
         />
         <Button
           class="sb-wb-context"
-          aria-label="Console context"
+          aria-label={t("console.contextLabel")}
           aria-haspopup="menu"
-          title={context === "space" ? "Space" : `Current page: ${pageName}`}
+          title={
+            context === "space"
+              ? t("console.contextSpace")
+              : t("console.contextPage", { page: pageName })
+          }
           onClick={(e) => {
             const anchor = e.currentTarget;
             closeContextMenu.current = togglePopupMenu<ConsoleContext>(
@@ -176,14 +184,14 @@ export function ConsoleView({ client, session, focusTarget }: TabProps) {
                 {
                   kind: "item",
                   id: "space",
-                  label: "Space",
+                  label: t("console.contextSpace"),
                   icon: "",
                   current: context === "space",
                 },
                 {
                   kind: "item",
                   id: "page",
-                  label: `Current page: ${pageName}`,
+                  label: t("console.contextPage", { page: pageName }),
                   icon: "",
                   current: context === "page",
                 },

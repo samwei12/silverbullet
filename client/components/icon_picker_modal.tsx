@@ -1,4 +1,5 @@
 import { IconPicker } from "../../plug-api/ui/icon_picker.tsx";
+import { t, useLocale } from "../i18n/index.ts";
 import { AlwaysShownModal } from "./basic_modals.tsx";
 import { CloseIcon } from "./chrome_icons.tsx";
 
@@ -14,11 +15,12 @@ export function IconPickerModal({
   initial?: string;
   onPick: (name: string | null | undefined) => void;
 }) {
+  useLocale();
   return (
     <AlwaysShownModal onCancel={() => onPick(undefined)}>
       <div className="sb-nav-root sb-nav-root-modal sb-icon-picker-modal">
         <IconPicker
-          title={title ?? "Icon"}
+          title={title ?? t("modal.iconPickerTitle")}
           value={initial ?? null}
           autoFocus
           onPick={onPick}
@@ -27,8 +29,8 @@ export function IconPickerModal({
             <button
               type="button"
               className="sb-nav-close"
-              title="Close"
-              aria-label="Close"
+              title={t("common.close")}
+              aria-label={t("common.close")}
               onClick={() => onPick(undefined)}
             >
               <CloseIcon />

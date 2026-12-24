@@ -4,6 +4,7 @@ import {
   CONFIG_PAGE,
   CONFIG_PATH,
 } from "../../config_management/config_page.ts";
+import { t, tConfigCategory, useLocale } from "../../i18n/index.ts";
 import { openRef } from "../shared/action.ts";
 import { BlockNote } from "../shared/block_ui.tsx";
 import {
@@ -18,24 +19,13 @@ import type { Section } from "./configuration_model.ts";
 import { KeyBindingsSection } from "./key_bindings_section.tsx";
 import { OptionsSection } from "./options_section.tsx";
 
-const READ_ONLY_NOTE =
-  "This space is read-only: configuration and key bindings can't be changed here.";
-
-const PLACEHOLDERS: Record<Section, string> = {
-  configuration: "Filter options",
-  keyBindings: "Filter commands",
-};
-
-function plural(n: number, one: string, many: string): string {
-  return `${n.toLocaleString()} ${n === 1 ? one : many}`;
-}
-
 export function ConfigurationView({
   client,
   configuration: model,
   focusTarget,
   showing,
 }: TabProps) {
+  useLocale();
   useModel(model);
   const [phrases, setPhrases] = useState<Record<Section, string>>({
     configuration: "",
@@ -58,7 +48,7 @@ export function ConfigurationView({
 
   const { section, index, source } = model;
   const phrase = phrases[section];
-  const note = source && readOnlyNote(source.access, READ_ONLY_NOTE);
+  const note = source && readOnlyNote(source.access, t("config.readOnlyNote"));
   // Edits that a broken block or a failed save keeps from being saved
   const stuck =
     model.dirty &&
@@ -75,15 +65,19 @@ export function ConfigurationView({
   const items: SidebarItem<Section>[] = [
     {
       key: "configuration",
-      label: "Configuration",
+      label: t("config.section.configuration"),
       count: fieldCount,
       children: index.sortedCategoryNames.map((name) => ({
         key: name,
-        label: name,
+        label: tConfigCategory(name),
         count: index.categoryMap[name].length,
       })),
     },
-    { key: "keyBindings", label: "Key bindings", count: commandNames.length },
+    {
+      key: "keyBindings",
+      label: t("config.section.keyBindings"),
+      count: commandNames.length,
+    },
   ];
 
   const scrollToCategory = (name: string) => {
@@ -98,11 +92,16 @@ export function ConfigurationView({
   const reboundCount = Object.keys(model.pending.commands).length;
   const unsaved = model.unsavedCount;
 
+  const placeholder =
+    section === "configuration"
+      ? t("config.filterOptions")
+      : t("config.filterCommands");
+
   return (
     <div className="sb-workbench sb-wb-configuration" ref={root}>
       <div className="sb-wb-cfg-layout">
         <SectionSidebar
-          label="Configuration sections"
+          label={t("config.sectionsLabel")}
           items={items}
           active={section}
           compact={narrow}
@@ -115,8 +114,8 @@ export function ConfigurationView({
               ref={filterInput}
               type="search"
               className="sb-wb-filter"
-              placeholder={PLACEHOLDERS[section]}
-              aria-label={PLACEHOLDERS[section]}
+              placeholder={placeholder}
+              aria-label={placeholder}
               autocapitalize="off"
               autocorrect="off"
               spellcheck={false}
@@ -140,21 +139,31 @@ export function ConfigurationView({
           {stuck && (
             <div className="sb-wb-cfg-unsaved">
               <span>
-                {plural(unsaved, "change isn't", "changes aren't")} saved
+                {t(unsaved === 1 ? "config.unsavedOne" : "config.unsavedMany", {
+                  count: unsaved.toLocaleString(),
+                })}
                 {model.managedBlockError
-                  ? `; ${unsaved === 1 ? "it" : "they"} will be once the block is fixed.`
+                  ? t(
+                      unsaved === 1
+                        ? "config.unsavedBlockSuffixOne"
+                        : "config.unsavedBlockSuffixMany",
+                    )
                   : "."}
               </span>
               {!model.managedBlockError && (
-                <Button onClick={() => void model.save()}>Retry</Button>
+                <Button onClick={() => void model.save()}>
+                  {t("common.retry")}
+                </Button>
               )}
-              <Button onClick={() => model.discard()}>Discard</Button>
+              <Button onClick={() => model.discard()}>
+                {t("common.discard")}
+              </Button>
             </div>
           )}
           <div className="sb-workbench-body" ref={body}>
             {!model.ready ? (
               model.loadError ? null : (
-                <BlockNote>Loading…</BlockNote>
+                <BlockNote>{t("common.loading")}</BlockNote>
               )
             ) : section === "configuration" ? (
               <OptionsSection
@@ -175,17 +184,31 @@ export function ConfigurationView({
           <div className="sb-wb-footer">
             <span>
               {section === "configuration"
-                ? plural(fieldCount, "option", "options")
-                : plural(commandNames.length, "command", "commands")}
+                ? t(
+                    fieldCount === 1 ? "config.optionOne" : "config.optionMany",
+                    {
+                      count: fieldCount.toLocaleString(),
+                    },
+                  )
+                : t(
+                    commandNames.length === 1
+                      ? "config.commandOne"
+                      : "config.commandMany",
+                    { count: commandNames.length.toLocaleString() },
+                  )}
             </span>
             <span>
               {section === "configuration"
-                ? `${modifiedCount.toLocaleString()} modified`
-                : `${reboundCount.toLocaleString()} rebound`}
+                ? t("config.modifiedCount", {
+                    count: modifiedCount.toLocaleString(),
+                  })
+                : t("config.reboundCount", {
+                    count: reboundCount.toLocaleString(),
+                  })}
             </span>
-            {model.saving && <span>Saving…</span>}
+            {model.saving && <span>{t("common.saving")}</span>}
             <span className="sb-wb-cfg-saved-to">
-              Saved to{" "}
+              {t("common.savedTo")}{" "}
               <a
                 href="#"
                 onClick={(e) => {

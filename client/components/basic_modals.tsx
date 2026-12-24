@@ -2,6 +2,7 @@ import { Button, ButtonLink, Input } from "@silverbulletmd/silverbullet/ui";
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { DeviceCode } from "../auth/device_flow.ts";
+import { t, useLocale } from "../i18n/index.ts";
 
 export function Prompt({
   message,
@@ -14,6 +15,7 @@ export function Prompt({
   password?: boolean;
   callback: (value?: string) => void;
 }) {
+  useLocale();
   const [text, setText] = useState(defaultValue || "");
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -51,7 +53,7 @@ export function Prompt({
               callback();
             }}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -62,7 +64,7 @@ export function Prompt({
               callback(text);
             }}
           >
-            Ok
+            {t("common.ok")}
           </Button>
         </div>
       </div>
@@ -81,6 +83,7 @@ export function Confirm({
   destructive?: boolean;
   callback: (value: boolean) => void;
 }) {
+  useLocale();
   const okButtonRef = useRef<HTMLButtonElement>(null);
   setTimeout(() => {
     okButtonRef.current?.focus();
@@ -102,7 +105,7 @@ export function Confirm({
               callback(false);
             }}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             buttonRef={okButtonRef}
@@ -115,7 +118,7 @@ export function Confirm({
               callback(true);
             }}
           >
-            Ok
+            {t("common.ok")}
           </Button>
         </div>
       </div>
@@ -125,6 +128,24 @@ export function Confirm({
   return returnEl;
 }
 
+function renderWithDeviceUrl(
+  key: "modal.deviceCodeWithComplete" | "modal.deviceCodeBasic",
+  url: string,
+) {
+  const sentinel = "\u0000";
+  const parts = t(key, { url: sentinel }).split(sentinel);
+  if (parts.length < 2) {
+    return t(key, { url });
+  }
+  return (
+    <>
+      {parts[0]}
+      <span className="sb-device-url">{url}</span>
+      {parts.slice(1).join(url)}
+    </>
+  );
+}
+
 export function DeviceCodeModal({
   code,
   onCancel,
@@ -132,6 +153,7 @@ export function DeviceCodeModal({
   code: DeviceCode;
   onCancel: () => void;
 }) {
+  useLocale();
   const [copied, setCopied] = useState(false);
   return (
     <AlwaysShownModal onCancel={onCancel}>
@@ -140,15 +162,14 @@ export function DeviceCodeModal({
           // The Open link carries the code, so there is nothing to type here;
           // the bare URL is for approving on another device
           <label>
-            Click Open, approve the sign-in there, and check that it shows this
-            code (on another device, go to{" "}
-            <span className="sb-device-url">{code.verificationUri}</span> and
-            enter it):
+            {renderWithDeviceUrl(
+              "modal.deviceCodeWithComplete",
+              code.verificationUri,
+            )}
           </label>
         ) : (
           <label>
-            Open <span className="sb-device-url">{code.verificationUri}</span>{" "}
-            and enter this code:
+            {renderWithDeviceUrl("modal.deviceCodeBasic", code.verificationUri)}
           </label>
         )}
         <div className="sb-device-code">{code.userCode}</div>
@@ -158,7 +179,7 @@ export function DeviceCodeModal({
             target="_blank"
             rel="noopener"
           >
-            Open
+            {t("common.open")}
           </ButtonLink>
           <Button
             onClick={(e) => {
@@ -168,7 +189,7 @@ export function DeviceCodeModal({
               setCopied(true);
             }}
           >
-            {copied ? "Copied" : "Copy code"}
+            {copied ? t("common.copied") : t("modal.copyCode")}
           </Button>
           <Button
             shortcut="esc"
@@ -178,10 +199,10 @@ export function DeviceCodeModal({
               onCancel();
             }}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
         </div>
-        <div>Waiting for approval…</div>
+        <div>{t("modal.waitingForApproval")}</div>
       </div>
     </AlwaysShownModal>
   );

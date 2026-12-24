@@ -17,6 +17,7 @@ import type {
 import type { DeviceCode } from "../auth/device_flow.ts";
 import type { LogEntry as WorkerLogEntry } from "../lib/logger.ts";
 import type { SyncStatus } from "../spaces/sync.ts";
+import { t } from "../i18n/index.ts";
 import type { Command } from "./command.ts";
 
 export type PanelSlot = "lhs" | "rhs" | "bhs" | "modal";
@@ -396,19 +397,22 @@ export function syncMessageNotification(
     case "sync-conflict":
       return {
         style: "error",
-        text: `Sync conflict in ${msg.path} — open the page to resolve`,
+        text: t("notify.syncConflict", { path: msg.path }),
       };
     case "suppressed-deletion":
       return {
         style: "info",
-        text: `Deletion of ${msg.path} was suppressed — it was edited elsewhere`,
+        text: t("notify.suppressedDeletion", { path: msg.path }),
       };
     case "write-refused":
       return {
         style: "error",
-        text: msg.undone
-          ? `You can only read ${msg.path}, so your change was undone`
-          : `You can only read ${msg.path}, so your change wasn't saved to the server`,
+        text: t(
+          msg.undone
+            ? "notify.writeRefusedUndone"
+            : "notify.writeRefusedNotSaved",
+          { path: msg.path },
+        ),
       };
     default:
       return null;

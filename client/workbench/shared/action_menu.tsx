@@ -4,6 +4,7 @@ import {
   widgetActionIcon,
 } from "../../codemirror/widgets/widget_menu.ts";
 import { togglePopupMenu } from "../../components/popup_menu.ts";
+import { t } from "../../i18n/index.ts";
 import type { Action } from "./action.ts";
 
 /** A row's ⋯ menu: the same button and popup as a `${…}` widget's. */
@@ -21,8 +22,8 @@ export function ActionMenu<Deps>({
     <button
       type="button"
       className="sb-wb-menu"
-      title="Actions"
-      aria-label="Actions"
+      title={t("common.actions")}
+      aria-label={t("common.actions")}
       aria-haspopup="menu"
       onClick={(e) => {
         // A row's own click (e.g. opening its source) must not fire too

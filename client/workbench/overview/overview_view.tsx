@@ -1,5 +1,6 @@
 import { latestOnly } from "@silverbulletmd/silverbullet/lib/async";
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
+import { t, useLocale } from "../../i18n/index.ts";
 import { subscribeRefresh } from "../../navigator/page_widget_logic.ts";
 import { expandRefreshTriggers } from "../../navigator/refresh_triggers.ts";
 import { unlessLazyLoad } from "../../space_lua.ts";
@@ -45,6 +46,7 @@ function ago(ms: number, now: number): string {
 }
 
 export function OverviewView({ client, builder, showing }: TabProps) {
+  useLocale();
   const [stats, setStats] = useState<OverviewStats>();
   // undefined while loading, null when revisions are off or the call failed
   const [activity, setActivity] = useState<OverviewActivity | null>();
@@ -112,7 +114,7 @@ export function OverviewView({ client, builder, showing }: TabProps) {
   if (!stats) {
     return (
       <div className="sb-wb-empty">
-        {failed ? "Couldn't load the overview." : "Loading…"}
+        {failed ? t("overview.loadFailed") : t("common.loading")}
       </div>
     );
   }
@@ -124,39 +126,53 @@ export function OverviewView({ client, builder, showing }: TabProps) {
     <Go.Provider value={go}>
       <div className="sb-wb-overview">
         {!stats.indexReady && (
-          <div className="sb-wb-empty">
-            Still indexing; counts will fill in.
-          </div>
+          <div className="sb-wb-empty">{t("overview.stillIndexing")}</div>
         )}
         <div className="sb-wbo-grid">
           <Card
-            label="Pages"
-            link={{ to: LINKS.pages, name: "Show pages in Data", whole: true }}
+            label={t("overview.pages")}
+            link={{
+              to: LINKS.pages,
+              name: t("overview.showPagesInData"),
+              whole: true,
+            }}
           >
             <Stat
               value={fmt(stats.pages)}
-              sub={`+${fmt(stats.pagesThisMonth)} this month`}
+              sub={t("overview.pagesThisMonth", {
+                count: fmt(stats.pagesThisMonth),
+              })}
             />
           </Card>
-          <Card label="Tasks">
+          <Card label={t("overview.tasks")}>
             <Stat
               value={fmt(stats.tasksOpen + stats.tasksDone)}
               sub={
                 <>
-                  <Link to={LINKS.tasksOpen} name="Show open tasks in Data">
-                    {fmt(stats.tasksOpen)} open
+                  <Link
+                    to={LINKS.tasksOpen}
+                    name={t("overview.showOpenTasksInData")}
+                  >
+                    {t("overview.tasksOpen", { count: fmt(stats.tasksOpen) })}
                   </Link>
                   {" · "}
-                  <Link to={LINKS.tasksDone} name="Show done tasks in Data">
-                    {fmt(stats.tasksDone)} done
+                  <Link
+                    to={LINKS.tasksDone}
+                    name={t("overview.showDoneTasksInData")}
+                  >
+                    {t("overview.tasksDone", { count: fmt(stats.tasksDone) })}
                   </Link>
                 </>
               }
             />
           </Card>
           <Card
-            label="Links"
-            link={{ to: LINKS.links, name: "Show links in Data", whole: true }}
+            label={t("overview.links")}
+            link={{
+              to: LINKS.links,
+              name: t("overview.showLinksInData"),
+              whole: true,
+            }}
           >
             <Stat value={fmt(stats.relations)} sub="links and mentions" />
           </Card>

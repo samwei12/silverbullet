@@ -2,6 +2,7 @@ import type { ComponentChildren, RefObject } from "preact";
 import { Fragment } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { prettifyShortcut } from "../../../plug-api/lib/shortcut.ts";
+import { t } from "../../i18n/index.ts";
 import {
   type Conflicts,
   keyEventToNotation,
@@ -12,10 +13,12 @@ import {
 export function ChordTokens({ tokens }: { tokens: string[] }) {
   return (
     <>
-      {tokens.map((t, i) => (
+      {tokens.map((tok, i) => (
         <Fragment key={i}>
-          {i > 0 && <span className="sb-wb-cfg-chord-sep">then</span>}
-          <kbd className="sb-wb-cfg-key">{prettifyShortcut(t)}</kbd>
+          {i > 0 && (
+            <span className="sb-wb-cfg-chord-sep">{t("keys.chordThen")}</span>
+          )}
+          <kbd className="sb-wb-cfg-key">{prettifyShortcut(tok)}</kbd>
         </Fragment>
       ))}
     </>
@@ -25,7 +28,7 @@ export function ChordTokens({ tokens }: { tokens: string[] }) {
 export function ChordDisplay({ binding }: { binding: string }) {
   const tokens = tokenize(binding);
   if (tokens.length === 0) {
-    return <span className="sb-wb-muted">none</span>;
+    return <span className="sb-wb-muted">{t("common.none")}</span>;
   }
   return <ChordTokens tokens={tokens} />;
 }
@@ -48,50 +51,37 @@ export function chordNotice(
     const e = c.otherIsPrefix[0];
     return {
       severity: "error",
-      message: (
-        <>
-          Unreachable: <strong>{e.name}</strong> (<code>{e.binding}</code>)
-          fires before you can press more keys.
-        </>
-      ),
+      message: t("keys.conflictUnreachable", {
+        name: e.name,
+        binding: e.binding,
+      }),
     };
   }
   if (c.duplicate.length > 0) {
     return {
       severity: "error",
-      message: (
-        <>
-          Already bound to <strong>{c.duplicate[0].name}</strong>. Pick another
-          key, or Esc to cancel.
-        </>
-      ),
+      message: t("keys.conflictDuplicate", { name: c.duplicate[0].name }),
     };
   }
   if (c.prefixOfOther.length > 0) {
     const e = c.prefixOfOther[0];
     const more =
       c.prefixOfOther.length > 1
-        ? ` (+${c.prefixOfOther.length - 1} more)`
+        ? t("keys.conflictPrefixMore", { count: c.prefixOfOther.length - 1 })
         : "";
     return {
       severity: "warn",
-      message: (
-        <>
-          This is the start of <strong>{e.name}</strong> (
-          <code>{e.binding}</code>){more}. Press another key to continue.
-        </>
-      ),
+      message: t("keys.conflictPrefix", {
+        name: e.name,
+        binding: e.binding,
+        more,
+      }),
     };
   }
   if (invalidFirstKey) {
     return {
       severity: "warn",
-      message: (
-        <>
-          Key bindings start with a modifier (Ctrl, Cmd, Alt or Mod):{" "}
-          <code>{invalidFirstKey}</code> ignored.
-        </>
-      ),
+      message: t("keys.invalidFirstKey", { key: invalidFirstKey }),
     };
   }
   return null;
@@ -104,7 +94,7 @@ export function RecordingPreview({ tokens }: { tokens: string[] }) {
   return (
     <span className="sb-wb-cfg-recording" ref={ref} tabIndex={-1}>
       {tokens.length === 0 ? (
-        <em>Press keys…</em>
+        <em>{t("keys.pressKeys")}</em>
       ) : (
         <ChordTokens tokens={tokens} />
       )}

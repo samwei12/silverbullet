@@ -3,6 +3,7 @@ import type { ClientSystem } from "./client_system.ts";
 import { createCommandKeyBindings } from "./codemirror/editor_state.ts";
 import type { Config } from "./config.ts";
 import { registerEditorCommands } from "./editor_commands.ts";
+import { t } from "./i18n/index.ts";
 import { setRevisionsAvailable } from "./navigator/builtins.ts";
 import { registerNavigatorCommands } from "./navigator/commands.ts";
 import { restoreDocks, setViewDefaults } from "./navigator/navigator.ts";
@@ -103,15 +104,18 @@ export function registerUiParts(system: ClientSystem, client: Client): void {
     if (notifiedKey === lastNotifiedQuarantineRefs) return;
     lastNotifiedQuarantineRefs = notifiedKey;
     client.ui.flashNotification(
-      `${disabled.length} Lua script${
-        disabled.length === 1 ? "" : "s"
-      } disabled: ${disabled.join(", ")}`,
+      t(
+        disabled.length === 1
+          ? "notify.scriptsDisabledOne"
+          : "notify.scriptsDisabledMany",
+        { count: disabled.length, names: disabled.join(", ") },
+      ),
       "warning",
       {
         timeout: 0,
         actions: [
           {
-            name: "Re-enable",
+            name: t("common.reEnable"),
             run: () => void system.reEnableScripts(disabled),
           },
         ],
@@ -143,6 +147,7 @@ export function registerUiParts(system: ClientSystem, client: Client): void {
       ),
     scriptsLoading: () => clearScriptViews(),
     scriptsLoaded: () => {
+      client.syncLocale();
       notifyQuarantined();
       setViewDefaults(resolveViewDefaults(client.config));
       client.maybeDispatchWidgetsReady();

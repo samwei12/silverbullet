@@ -3,6 +3,7 @@ import { Icon, Input } from "@silverbulletmd/silverbullet/ui";
 import type { ComponentChildren, FunctionalComponent } from "preact";
 import { createPortal } from "preact/compat";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { t, useLocale } from "../i18n/index.ts";
 
 export type ActionButton = {
   icon: FunctionalComponent<any>;
@@ -30,12 +31,15 @@ function DockButton({
   side: "left" | "right";
   dock?: MobileDockButton;
 }) {
+  useLocale();
   if (!dock) return null;
   return (
     <button
       type="button"
       className={`sb-mobile-dock-button sb-mobile-dock-${side}`}
-      aria-label={`${dock.expanded ? "Close" : "Open"} ${dock.label}`}
+      aria-label={t(dock.expanded ? "topBar.dockClose" : "topBar.dockOpen", {
+        label: dock.label,
+      })}
       aria-expanded={dock.expanded}
       onClick={dock.onClick}
     >
@@ -160,20 +164,28 @@ function SyncProgressIndicator({
   type?: string;
   withLabel?: boolean;
 }) {
+  useLocale();
   if (percentage === undefined) return null;
   const color =
     type === "sync"
       ? "var(--progress-sync-color)"
       : "var(--progress-index-color)";
   // "sync" → "Syncing", "rename" → "Renaming": a trailing "e" drops before "ing"
-  const label = type
-    ? `${type[0].toUpperCase()}${type.slice(1).replace(/e$/, "")}ing`
-    : "";
+  const label =
+    type === "sync"
+      ? t("topBar.progressSync")
+      : type === "index"
+        ? t("topBar.progressIndex")
+        : type === "rename"
+          ? t("topBar.progressRename")
+          : type
+            ? `${type[0].toUpperCase()}${type.slice(1).replace(/e$/, "")}ing`
+            : "";
   return (
     <div className="sb-sync-progress">
       <div
         className="progress-wrapper"
-        title={`${type} progress: ${percentage}%`}
+        title={t("topBar.progressTitle", { type: type ?? "", percentage })}
       >
         {withLabel && <span className="progress-label">{label}</span>}
         <div className="progress-bar">

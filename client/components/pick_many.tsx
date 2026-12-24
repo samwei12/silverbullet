@@ -1,6 +1,7 @@
 import { Button } from "@silverbulletmd/silverbullet/ui";
 import { useState } from "preact/hooks";
 import type { PickManyOptions } from "../../plug-api/syscalls/editor.ts";
+import { t, useLocale } from "../i18n/index.ts";
 import { AlwaysShownModal } from "./basic_modals.tsx";
 
 export function PickManyModal({
@@ -10,6 +11,7 @@ export function PickManyModal({
   options: PickManyOptions;
   callback: (ids: string[] | undefined) => void;
 }) {
+  useLocale();
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   return (
     <AlwaysShownModal onCancel={() => callback(undefined)}>
@@ -45,7 +47,7 @@ export function PickManyModal({
               callback(undefined);
             }}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -57,7 +59,7 @@ export function PickManyModal({
               );
             }}
           >
-            {options.confirmLabel ?? "OK"}
+            {options.confirmLabel ?? t("common.okUpper")}
           </Button>
         </div>
       </div>

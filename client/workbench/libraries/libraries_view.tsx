@@ -9,6 +9,7 @@ import {
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import { copyText, openRef } from "../shared/action.ts";
 import { ActionMenu } from "../shared/action_menu.tsx";
 import { BlockNote } from "../shared/block_ui.tsx";
@@ -49,15 +50,13 @@ import { libraryStatusLabel } from "./library_status.ts";
 
 // Prompt for a library or plug URI (and a plug's save path) and install it
 async function promptInstall(libs: Libraries) {
-  const uri = (
-    await editor.prompt("Library or plug URI (https://… or github:…):")
-  )?.trim();
+  const uri = (await editor.prompt(t("libraries.promptInstallUri")))?.trim();
   if (!uri) return;
   if (uri.endsWith(".plug.js")) {
     const segs = uri.split("/");
     const suggested = `Library/${segs[segs.length - 1] || ""}`;
     const path = (
-      await editor.prompt("Save plug as (path):", suggested)
+      await editor.prompt(t("libraries.promptSavePlugPath"), suggested)
     )?.trim();
     if (!path) return;
     await libs.installPlug(uri, path);
@@ -67,11 +66,11 @@ async function promptInstall(libs: Libraries) {
 }
 
 async function promptAddRepository(libs: Libraries) {
-  const uri = (await editor.prompt("Repository URI:"))?.trim();
+  const uri = (await editor.prompt(t("libraries.promptRepositoryUri")))?.trim();
   if (!uri) return;
   const page = (
     await editor.prompt(
-      "Install into (page path):",
+      t("libraries.promptRepositoryPath"),
       `${REPOSITORY_PAGE_PREFIX}${suggestRepoNameFromUri(uri)}`,
     )
   )?.trim();

@@ -5,16 +5,22 @@ import {
   iconElement,
 } from "../../../components/chrome_icons.tsx";
 import { togglePopupMenu } from "../../../components/popup_menu.ts";
+import { t, useLocale } from "../../../i18n/index.ts";
 import { moveDock } from "../../navigator.ts";
 
-const LABELS: Record<string, string> = {
-  "page-top": "Top of page",
-  "page-bottom": "Bottom of page",
-  lhs: "Left sidebar",
-  rhs: "Right sidebar",
-  bhs: "Bottom panel",
-  modal: "Modal window",
-};
+const DOCK_KEYS = {
+  "page-top": "nav.dock.page-top",
+  "page-bottom": "nav.dock.page-bottom",
+  lhs: "nav.dock.lhs",
+  rhs: "nav.dock.rhs",
+  bhs: "nav.dock.bhs",
+  modal: "nav.dock.modal",
+} as const;
+
+function dockLabel(dock: string): string {
+  const key = DOCK_KEYS[dock as keyof typeof DOCK_KEYS];
+  return key ? t(key) : dock;
+}
 
 function dockIcon(dock: string) {
   const page = dock === "page-top" || dock === "page-bottom";
@@ -50,16 +56,19 @@ export function DockMenu({
   current: string;
   supported: string[];
 }) {
+  useLocale();
   const close = useRef<() => void>();
   useEffect(() => () => close.current?.(), []);
   if (supported.length < 2) return null;
+  const currentLabel = dockLabel(current);
+  const title = t("nav.dockMenuTitle", { dock: currentLabel });
   return (
     <div className="sb-dock-menu-anchor">
       <button
         type="button"
         className="sb-dock-button"
-        title={`Shown as: ${LABELS[current]}. Change placement`}
-        aria-label={`Shown as: ${LABELS[current]}. Change placement`}
+        title={title}
+        aria-label={title}
         aria-haspopup="menu"
         onClick={(e) => {
           const button = e.currentTarget;
@@ -68,7 +77,7 @@ export function DockMenu({
             supported.map((dock) => ({
               kind: "item" as const,
               id: dock,
-              label: LABELS[dock],
+              label: dockLabel(dock),
               icon: iconElement(dockIcon(dock)),
               current: dock === current,
             })),

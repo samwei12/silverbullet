@@ -6,6 +6,7 @@
 import type { EditorState, TransactionSpec } from "@codemirror/state";
 import type { Client } from "../../client.ts";
 import type { PopupEntry, PopupIcon } from "../../components/popup_menu.ts";
+import { t } from "../../i18n/index.ts";
 import {
   type BlockSpan,
   canMoveBlock,
@@ -130,21 +131,21 @@ export function blockActionEntries(
     };
   return [
     {
-      ...widgetMenuItem("moveUp", "Move up"),
+      ...widgetMenuItem("moveUp", t("editor.moveUp")),
       disabled: canMoveBlock(state, now, -1)
         ? undefined
-        : "Nothing above to move past",
+        : t("editor.nothingAbove"),
       run: run((s, at) => moveBlock(s, at, -1)),
     },
     {
-      ...widgetMenuItem("moveDown", "Move down"),
+      ...widgetMenuItem("moveDown", t("editor.moveDown")),
       disabled: canMoveBlock(state, now, 1)
         ? undefined
-        : "Nothing below to move past",
+        : t("editor.nothingBelow"),
       run: run((s, at) => moveBlock(s, at, 1)),
     },
     { kind: "separator" },
-    { ...widgetMenuItem("remove", "Delete"), run: run(deleteBlock) },
+    { ...widgetMenuItem("remove", t("common.delete")), run: run(deleteBlock) },
   ];
 }
 
