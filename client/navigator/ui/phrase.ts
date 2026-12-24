@@ -9,9 +9,10 @@ import type { Row } from "../types.ts";
 
 // The markdown tag syntax, copied rather than imported from
 // `client/markdown_parser/constants.ts` so reading one regex doesn't pull the
-// markdown parser into the panel.
+// markdown parser into the panel. Trailing `-` is allowed here so typing
+// `#my-` mid-tag keeps filtering by prefix.
 const TAG_SOURCE =
-  /#(?:(?:\d*[^\d\s!@#$%^&*(),.?":{}|<>\\][^\s!@#$%^&*(),.?":{}|<>\\]*)|(?:<[^>\n]+>))/
+  /#(?:(?:\d*[^\d\s!@#$%^&*(),.?":{}|<>\\';\/\[\]\u00A1\u00AB\u00B7\u00BB\u00BF\u2010-\u2027\u2030-\u205E\u3001-\u3003\u3008-\u3011\u3014-\u301F\u3030\u30FB\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65][^\s!@#$%^&*(),.?":{}|<>\\\[\]\u00A1\u00AB\u00B7\u00BB\u00BF\u2010-\u2027\u2030-\u205E\u3001-\u3003\u3008-\u3011\u3014-\u301F\u3030\u30FB\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65]*)|(?:<[^>\n]+>))/
     .source;
 const tagRegex = new RegExp(TAG_SOURCE, "g");
 

@@ -182,6 +182,119 @@ test("Test hashtag anchor still accepts legit hyphenated tags", () => {
   expect(anchoredMatch("#38-word")).toEqual("#38-word");
 });
 
+test("Hashtag stops before CJK, fullwidth, and Unicode punctuation", () => {
+  const cases: [string, string][] = [
+    ["#标签，正文", "#标签"],
+    ["#标签。正文", "#标签"],
+    ["#标签、#标签2", "#标签"],
+    ["#标签：说明", "#标签"],
+    ["#标签；说明", "#标签"],
+    ["#标签！", "#标签"],
+    ["#标签？", "#标签"],
+    ["#测试）", "#测试"],
+    ["#标签】", "#标签"],
+    ["#标签」", "#标签"],
+    ["#标签》", "#标签"],
+    ["#标签』", "#标签"],
+    ["#标签”", "#标签"],
+    ["#标签’", "#标签"],
+    ["#标签……", "#标签"],
+    ["#标签——说明", "#标签"],
+    ["#标签～正文", "#标签"],
+    ["#标签｜说明", "#标签"],
+    ["#标签·子项", "#标签"],
+    ["#タグ・サブ", "#タグ"],
+    ["#tag，测试", "#tag"],
+    ["#tag-，测试", "#tag"],
+    ["#foo«bar»", "#foo"],
+    ["#tag¡", "#tag"],
+    ["#tag¿", "#tag"],
+  ];
+  for (const [input, expected] of cases) {
+    expect(anchoredMatch(input)).toEqual(expected);
+  }
+
+  const tree = parseMarkdown(
+    "（#测试） 【#标签】 「#标签」 《#标签》 #标签、#标签2 #标签，正文 #标签。正文 #标签：说明 #标签；说明 #标签！ #标签？",
+  );
+  const hashtags = collectNodesOfType(tree, "Hashtag");
+  expect(hashtags.map((h) => h.children![0].text)).toEqual([
+    "#测试",
+    "#标签",
+    "#标签",
+    "#标签",
+    "#标签",
+    "#标签2",
+    "#标签",
+    "#标签",
+    "#标签",
+    "#标签",
+    "#标签",
+    "#标签",
+  ]);
+});
+
+test("Hashtag rejects numeric references followed by CJK/fullwidth punctuation", () => {
+  const cases = [
+    "#123）：正文",
+    "#66）：说明",
+    "#221)",
+    "#123",
+    "#2026",
+    "#123，测试",
+    "#123。",
+    "#123】说明",
+    "#123「测试」",
+    "#123；测试",
+    "#123？",
+    "#123！",
+    "#123、",
+    "#123：",
+    "#123～456",
+    "#123“引号”",
+    "#123…省略",
+    "#123-，测试",
+  ];
+  for (const input of cases) {
+    expect(anchoredMatch(input)).toBeUndefined();
+  }
+
+  const tree = parseMarkdown("#123）：正文 #66）：说明 #221) #2026");
+  expect(collectNodesOfType(tree, "Hashtag")).toEqual([]);
+});
+
+test("Hashtag preserves valid CJK, nested, symbol, and angled tags", () => {
+  const valid = [
+    "#OKR",
+    "#待整理",
+    "#meta/theme",
+    "#中文/子标签",
+    "#tag-1",
+    "#foo_bar",
+    "#<angled tag>",
+    "#<v3.0>",
+    "#佐々木",
+    "#〆切",
+    "#二〇二六",
+    "#ラーメン",
+    "#한국어",
+    "#c++",
+    "#a=b",
+    "#a~b",
+    "#🚀rocket",
+    "#🎉",
+    "#paragraph",
+    "#python",
+  ];
+  for (const tag of valid) {
+    expect(anchoredMatch(tag)).toEqual(tag);
+  }
+
+  expect(anchoredMatch("#v3.0")).toEqual("#v3");
+  expect(renderHashtag("中文，标签")).toEqual("#<中文，标签>");
+  expect(renderHashtag("中文/子标签")).toEqual("#中文/子标签");
+});
+
 test("Test hashtag helper functions", () => {
   expect(extractHashtag("#name")).toEqual("name");
   expect(extractHashtag("#123-content")).toEqual("123-content");

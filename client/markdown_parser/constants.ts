@@ -3,9 +3,11 @@ export const wikiLinkRegex =
   /(?<leadingTrivia>!?\[\[)(?<stringRef>.*?)(?:(?<pipe>\\?\|)(?<alias>.*?))?(?<trailingTrivia>\]\])/g;
 export const mdLinkRegex =
   /!?\[(?<title>[^\]\\]*(?:\\.[^\]\\]*)*)\]\((?<url>.+)\)/g;
-// `[` and `]` end a bare tag, so `[org/repo#697](url)` still parses as a link.
+// `[`, `]`, and Unicode/CJK/fullwidth punctuation end a bare tag so links like
+// `[org/repo#697](url)` and CJK prose like `#123）：text` / `#tag，text` stay
+// outside the hashtag (kept without `/u` so `tagRegex.source` callers stay safe).
 export const tagRegex =
-  /#(?:(?:\d*[^\d\s!@#$%^&*(),.?":{}|<>\\';\/–—\[\]][^\s!@#$%^&*(),.?":{}|<>\\\[\]]*)|(?:<[^>\n]+>))(?<!-)/;
+  /#(?:(?:\d*[^\d\s!@#$%^&*(),.?":{}|<>\\';\/\[\]\u00A1\u00AB\u00B7\u00BB\u00BF\u2010-\u2027\u2030-\u205E\u3001-\u3003\u3008-\u3011\u3014-\u301F\u3030\u30FB\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65][^\s!@#$%^&*(),.?":{}|<>\\\[\]\u00A1\u00AB\u00B7\u00BB\u00BF\u2010-\u2027\u2030-\u205E\u3001-\u3003\u3008-\u3011\u3014-\u301F\u3030\u30FB\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65]*)|(?:<[^>\n]+>))(?<!-)/;
 // Dots and apostrophes may only join name segments, so `@pete.` and `@Chris'`
 // end before them; a possessive `'s` never joins, so `@Foo's` is `@Foo`.
 export const atMentionRegex =
