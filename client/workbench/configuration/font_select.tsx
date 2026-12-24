@@ -1,5 +1,6 @@
 import {
-  defaultFontLabel,
+  BUILTIN_FONTS,
+  DEFAULT_FONT,
   type FontEntry,
   fontSelectionFor,
   installFonts,
@@ -133,7 +134,28 @@ export function FontSelect(props: {
         }}
       >
         <option value="">
-          {defaultFontLabel(available, props.slot, theme)}
+          {(() => {
+            const rawSuggested = theme?.fonts?.[props.slot];
+            const parsed = rawSuggested
+              ? parseFontValue(rawSuggested, available)
+              : undefined;
+            const suggested =
+              parsed?.type === "font"
+                ? parsed.entry.name
+                : parsed?.type === "stack"
+                  ? parsed.stack
+                  : undefined;
+            if (suggested && theme) {
+              return t("font.defaultSuggested", {
+                name: suggested,
+                theme: theme.displayName,
+              });
+            }
+            const name =
+              usableEntry(available, DEFAULT_FONT)?.name ??
+              BUILTIN_FONTS[DEFAULT_FONT].name;
+            return t("font.default", { name });
+          })()}
         </option>
         {groups.map(([kind, titleKey]) => {
           const fonts = Object.entries(available).filter(

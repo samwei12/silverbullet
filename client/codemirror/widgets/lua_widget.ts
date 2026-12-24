@@ -6,6 +6,7 @@ export type { EventPayLoad } from "./widget_body.ts";
 
 import { encodeRef, type Ref } from "@silverbulletmd/silverbullet/lib/ref";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import type { WidgetMeta } from "../../widget_cache.ts";
 import {
   type PopupEntry,
@@ -749,8 +750,8 @@ export class LuaWidget extends WidgetType {
     button.type = "button";
     button.className = "sb-widget-menu-button";
     button.setAttribute("data-button", "menu");
-    button.setAttribute("title", "Widget actions");
-    button.setAttribute("aria-label", "Widget actions");
+    button.setAttribute("title", t("nav.widgetActions"));
+    button.setAttribute("aria-label", t("nav.widgetActions"));
     button.setAttribute("aria-haspopup", "menu");
     button.setAttribute("aria-expanded", "false");
     button.innerHTML = moreIcon;

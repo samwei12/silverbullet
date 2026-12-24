@@ -489,6 +489,7 @@ export const OBJECT_FORM_TEXT: Record<string, () => string> = {
   "Already last": () => t("editor.objectForm.alreadyLast"),
   "Computed by the index; edit in source": () =>
     t("editor.objectForm.computedLocked"),
+  Remove: () => t("common.remove"),
 };
 
 function localizeObjectFormElement(el: Element): void {
@@ -505,11 +506,18 @@ function localizeObjectFormElement(el: Element): void {
     }
   }
   const aria = el.getAttribute("aria-label");
-  if (aria?.startsWith("Actions for ")) {
-    el.setAttribute(
-      "aria-label",
-      t("editor.objectForm.actionsFor", { label: aria.slice(12) }),
-    );
+  if (aria) {
+    if (aria.startsWith("Actions for ")) {
+      el.setAttribute(
+        "aria-label",
+        t("editor.objectForm.actionsFor", { label: aria.slice(12) }),
+      );
+    } else if (aria.startsWith("Remove ")) {
+      el.setAttribute(
+        "aria-label",
+        t("query.removeLabel", { what: aria.slice(7) }),
+      );
+    }
   }
   if (
     el.matches(
