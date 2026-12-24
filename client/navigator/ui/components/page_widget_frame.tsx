@@ -3,6 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Client } from "../../../client.ts";
 import { CloseIcon } from "../../../components/chrome_icons.tsx";
+import { t, useLocale } from "../../../i18n/index.ts";
 import { closeView, setViewCollapsed } from "../../navigator.ts";
 import {
   activateOnKey,
@@ -46,18 +47,24 @@ function WidgetBar({
   onToggleCollapsed: () => void;
 }) {
   const label = meta.label ?? meta.title;
+  useLocale();
   return (
     <div
       className="sb-page-widget-bar"
-      title={error ? `Error: ${error}` : undefined}
+      title={error ? t("notify.error", { message: error }) : undefined}
     >
       <span className="sb-page-widget-heading">
         <button
           type="button"
           className="sb-page-widget-fold"
           aria-expanded={!collapsed}
-          title={collapsed ? `Expand ${label}` : `Collapse ${label}`}
-          aria-label={collapsed ? `Expand ${label}` : `Collapse ${label}`}
+          title={t(collapsed ? "common.expandNamed" : "common.collapseNamed", {
+            label,
+          })}
+          aria-label={t(
+            collapsed ? "common.expandNamed" : "common.collapseNamed",
+            { label },
+          )}
           onClick={onToggleCollapsed}
         >
           <Caret down />
@@ -93,8 +100,8 @@ function WidgetBar({
         <button
           type="button"
           className="sb-nav-close"
-          title="Close"
-          aria-label="Close"
+          title={t("common.close")}
+          aria-label={t("common.close")}
           onClick={() => void closeView(name, slot)}
         >
           <CloseIcon />

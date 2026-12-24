@@ -16,7 +16,7 @@ import { EN_BUNDLE, EN_MESSAGES } from "./en.ts";
 import { ZH_CN_BUNDLE } from "./zh_cn.ts";
 
 const RAW_KEY_PATTERN =
-  /\b(?:i18n|common|topBar|profile|modal|workbench|config|keys|font|theme|layout|overview|maintenance|data|code|console|libraries|nav|editor|notify|confirm|settings|ui)\.[a-z][a-zA-Z0-9_.-]+\b/;
+  /\b(?:i18n|common|topBar|profile|modal|workbench|config|keys|font|theme|layout|overview|maintenance|data|schema(?!\.dateTime\b)|query|code|console|libraries|nav|editor|notify|confirm|settings|ui)\.[a-z][a-zA-Z0-9_.-]+\b/;
 
 function placeholdersOf(text: string): string[] {
   return [...text.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]).sort();
@@ -208,6 +208,15 @@ describe("zh-CN locale bundle parity and hygiene", () => {
     expect(tKnownMessage("Rename index to:")).toBe("将「index」重命名为：");
     expect(tKnownMessage("Done with page index!")).toBe("页面索引重建完成。");
     expect(tKnownMessage("Uploaded photo.png")).toBe("已上传 photo.png");
+    expect(tKnownMessage("add attribute")).toBe("添加属性");
+    expect(tKnownMessage("Delete Notes/Old?")).toBe("确定要删除「Notes/Old」吗？");
+    expect(t("overview.documents")).toBe("文档");
+    expect(t("overview.topTags")).toBe("常用标签");
+    expect(t("overview.runtime")).toBe("运行环境");
+    expect(t("overview.version")).toBe("版本");
+    expect(t("editor.objectForm.addAttribute")).toBe("+ 添加属性");
+    expect(t("editor.frontmatterLabel")).toBe("页面属性");
+    expect(tCommandLabel("Workbench: Overview")).toBe("工作台：概览");
 
     setLanguageSetting("en");
     expect(getLocale()).toBe("en");

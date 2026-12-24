@@ -10,7 +10,7 @@ import type { ThemeInfo } from "@silverbulletmd/silverbullet/lib/themes";
 import { Input, Select } from "@silverbulletmd/silverbullet/ui";
 import { useEffect, useState } from "preact/hooks";
 import type { Client } from "../../client.ts";
-import { t } from "../../i18n/index.ts";
+import { t, useLocale } from "../../i18n/index.ts";
 import type { TypedField } from "./options_section.tsx";
 
 const CUSTOM = "\u0000custom";
@@ -106,6 +106,7 @@ export function FontSelect(props: {
   onType: (value: string | undefined) => void;
   typed: TypedField;
 }) {
+  useLocale();
   const available = props.client.config.get<Record<string, FontEntry>>(
     "fonts.available",
     {},
@@ -165,8 +166,7 @@ export function FontSelect(props: {
         value &&
         parseFontValue(value, available).type !== "stack" && (
           <div className="sb-wb-cfg-font-hint sb-wb-muted">
-            Not used as written. Add a fallback, such as “{value.split(",")[0]},
-            serif”, and use letters, spaces, commas, quotes and hyphens only.
+            {t("font.invalidCustomHint", { fallback: value.split(",")[0] })}
           </div>
         )}
     </div>

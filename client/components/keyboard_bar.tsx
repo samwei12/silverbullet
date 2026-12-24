@@ -2,6 +2,7 @@ import { EditorView } from "@codemirror/view";
 import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import { toggleTouchMode } from "../codemirror/editing/touch_mode.ts";
 import type { Client } from "../client.ts";
+import { t, tMarkupButtonLabel, useLocale } from "../i18n/index.ts";
 import {
   KEYBOARD_PRESENT_INSET,
   keyboardViewportState,
@@ -81,6 +82,7 @@ export function KeyboardBar({
   client: Client;
   buttons: MarkupButton[];
 }) {
+  useLocale();
   const viewport = useKeyboardViewport();
   const focused = useEditorFocused(client);
   const keyboardPresent =
@@ -112,7 +114,7 @@ export function KeyboardBar({
     <div
       className="sb-keyboard-bar"
       role="toolbar"
-      aria-label="Editing shortcuts"
+      aria-label={t("editor.editingShortcuts")}
       data-docked={viewport.keyboardInset < 1 ? "" : undefined}
       // Keeps focus (and the on-screen keyboard) in the editor.
       onMouseDown={(e) => e.preventDefault()}
@@ -122,12 +124,13 @@ export function KeyboardBar({
           // Keyed by place in the configured list, so a button keeps its
           // element while others come and go
           if (!matchesNodeContexts(button, parentNodes)) return null;
+          const label = tMarkupButtonLabel(buttonLabel(button));
           return (
             <button
               type="button"
               key={index}
-              title={buttonLabel(button)}
-              aria-label={buttonLabel(button)}
+              title={label}
+              aria-label={label}
               onClick={() => runMarkupButton(client, button)}
             >
               <Icon name={button.icon} size={20} />
@@ -138,8 +141,8 @@ export function KeyboardBar({
       <button
         type="button"
         className="sb-keyboard-bar-dismiss"
-        title="Hide keyboard"
-        aria-label="Hide keyboard"
+        title={t("editor.hideKeyboard")}
+        aria-label={t("editor.hideKeyboard")}
         onClick={() => toggleTouchMode(client)}
       >
         <Icon name="chevron-down" size={20} />

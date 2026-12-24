@@ -1,3 +1,4 @@
+import { t } from "../../i18n/index.ts";
 import { moveBy, removeAt, replaceAt } from "../shared/list_edit.ts";
 import type { RowProps } from "./query_clauses.tsx";
 import { fieldAdapter } from "./query_columns.ts";
@@ -66,7 +67,7 @@ function AttributeControl({
       )}
       onChange={(c) => set(fromAttributeChoice(control, c))}
     >
-      <option value={AUTO}>Default</option>
+      <option value={AUTO}>{t("query.default")}</option>
       {opt.off !== undefined ? <option value={OFF}>{opt.off}</option> : null}
     </AttributeSelect>
   );
@@ -93,7 +94,7 @@ function EnumControl({ opt, control, value, set }: ControlProps<"enum">) {
         );
       }}
     >
-      <option value={AUTO}>Default</option>
+      <option value={AUTO}>{t("query.default")}</option>
       {control.values.map((v, i) => (
         <option key={String(v)} value={String(i)}>
           {control.labels?.[i] ?? String(v)}
@@ -157,7 +158,7 @@ function HourRangeControl({ opt, value, set }: ControlProps<"hourRange">) {
   return (
     <span className="sb-wbq-row">
       {hour(0)}
-      <span className="sb-wbq-note">to</span>
+      <span className="sb-wbq-note">{t("query.to")}</span>
       {hour(1)}
     </span>
   );
@@ -208,7 +209,9 @@ function AttributeValuesControl(props: ControlProps<"attributeValues">) {
                 className={`sb-wbq-chip${collapsed ? " sb-wbq-chip-off" : ""}`}
                 aria-pressed={collapsed}
                 title={
-                  collapsed ? "Collapsed; click to expand" : "Click to collapse"
+                  collapsed
+                    ? t("query.collapsedTip")
+                    : t("query.clickToCollapse")
                 }
                 onClick={() => patch(i, "collapsed", !collapsed)}
               >
@@ -258,7 +261,9 @@ function AttributeValuesControl(props: ControlProps<"attributeValues">) {
           </div>
         ) : null
       ) : (
-        <span className="sb-wbq-note">Pick {ofLabel} first</span>
+        <span className="sb-wbq-note">
+          {t("query.pickFirst", { label: ofLabel })}
+        </span>
       )}
     </div>
   );
@@ -319,9 +324,9 @@ function PlainControl({
             set(v === AUTO ? undefined : v === "on");
           }}
         >
-          <option value={AUTO}>Default</option>
-          <option value="on">On</option>
-          <option value="off">Off</option>
+          <option value={AUTO}>{t("query.default")}</option>
+          <option value="on">{t("query.on")}</option>
+          <option value="off">{t("query.off")}</option>
         </select>
       );
     case "number":
@@ -414,12 +419,12 @@ function OptionRow(
             className="sb-wbq-link"
             onClick={() => set(undefined)}
           >
-            Reset to default
+            {t("common.resetToDefault")}
           </button>
         ) : null}
       </div>
       {inLua ? (
-        <span className="sb-wbq-note">Set in Lua</span>
+        <span className="sb-wbq-note">{t("query.setInLua")}</span>
       ) : (
         <>
           <div className="sb-wbq-row">
@@ -437,7 +442,7 @@ function OptionRow(
           </div>
           {value === undefined && opt.auto ? (
             <span className="sb-wbq-note sb-wbq-auto">
-              {select ? opt.auto : `Default: ${opt.auto}`}
+              {select ? opt.auto : t("query.defaultPrefix", { value: opt.auto })}
             </span>
           ) : null}
         </>
@@ -477,19 +482,21 @@ export function WidgetOptionsForm(props: FormProps) {
       <div className="sb-wbq-wopts">{rows(false)}</div>
       {hasAdvanced ? (
         <details className="sb-wbq-more">
-          <summary>More options</summary>
+          <summary>{t("query.moreOptions")}</summary>
           <div className="sb-wbq-wopts">{rows(true)}</div>
         </details>
       ) : null}
       {inLua.length ? (
-        <div className="sb-wbq-inlua" role="group" aria-label="Set in Lua">
-          <span className="sb-wbq-wopt-label">Set in Lua</span>
+        <div
+          className="sb-wbq-inlua"
+          role="group"
+          aria-label={t("query.setInLua")}
+        >
+          <span className="sb-wbq-wopt-label">{t("query.setInLua")}</span>
           <pre className="sb-wbq-code">
             {inLua.map(([k, v]) => `${k} = ${v.source}`).join("\n")}
           </pre>
-          <span className="sb-wbq-note">
-            Kept as written. Edit these in the page.
-          </span>
+          <span className="sb-wbq-note">{t("query.keptAsWritten")}</span>
         </div>
       ) : null}
     </div>

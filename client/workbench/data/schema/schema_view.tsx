@@ -16,6 +16,7 @@ import {
   defineStatement,
   type JsonSchema,
 } from "../../../config_management/schema_lua.ts";
+import { t, useLocale } from "../../../i18n/index.ts";
 import type { AttributeInfo } from "../../query/query_attributes.ts";
 import type { QueryBuilder } from "../../query/query_builder.ts";
 import { objectVar } from "../../query/query_model.ts";
@@ -46,13 +47,6 @@ type Loaded = {
   root: string | null;
 };
 
-const READ_ONLY_NOTE =
-  "This space is read-only: schemas can be inspected here, but not changed.";
-
-/**
- * The Data tab's Schema view: the selected tag's attributes, editable in
- * place. It re-renders with `DataView`, which follows `data` and `schemas`.
- */
 export function SchemaView({
   client,
   data,
@@ -68,6 +62,7 @@ export function SchemaView({
   entry: TagListEntry | undefined;
   showObjects: () => Promise<void>;
 }) {
+  useLocale();
   const tag = data.selected;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [keep, setKeep] = useState<Record<string, boolean>>({});
@@ -161,13 +156,13 @@ export function SchemaView({
   async function createTemplate() {
     let suggested = defaultTemplateName(tag);
     while (true) {
-      const name = (await editor.prompt("Page template name:", suggested))
+      const name = (await editor.prompt(t("schema.promptTemplateName"), suggested))
         ?.trim()
         .replace(/\.md$/, "");
       if (!name) return;
       if (await space.pageExists(name)) {
         await editor.flashNotification(
-          `${name} already exists; pick another name`,
+          t("schema.templateExists", { name }),
           "error",
         );
         suggested = name;
@@ -175,11 +170,11 @@ export function SchemaView({
       }
       const note = readOnlyNote(
         client.writeAccess(`${name}.md`),
-        "This space is read-only.",
+        t("common.readOnlySpace"),
       );
       if (note) {
         await editor.flashNotification(
-          `Couldn't create ${name}: ${note}`,
+          t("schema.templateCreateFailed", { name, note }),
           "error",
         );
         suggested = name;
@@ -206,17 +201,17 @@ export function SchemaView({
         />
         <span className="sb-wbd-meta">
           {ownership === "owned" ? (
-            "Defined in the Workbench"
+            t("schema.definedInWorkbench")
           ) : ownership === "external" ? (
             <>
-              Defined in{" "}
+              {t("schema.definedInPrefix")}{" "}
               {definitions.length
                 ? definitions.map((d, i) => (
                     <Fragment key={d.ref}>
                       {i > 0 ? ", " : ""}
                       <a
                         href="#"
-                        title="Open the definition"
+                        title={t("schema.openDefinition")}
                         onClick={(e) => {
                           e.preventDefault();
                           const ref = parseToRef(d.ref);
@@ -227,8 +222,8 @@ export function SchemaView({
                       </a>
                     </Fragment>
                   ))
-                : "a script"}
-              ; your changes are kept separately in{" "}
+                : t("schema.aScript")}
+              {t("schema.changesKeptSeparately")}{" "}
               <a
                 href="#"
                 onClick={(e) => {
@@ -240,7 +235,7 @@ export function SchemaView({
               </a>
             </>
           ) : (
-            "No schema yet"
+            t("schema.noSchemaYet")
           )}
         </span>
         <span className="sb-wbq-spacer" />
@@ -250,7 +245,7 @@ export function SchemaView({
             className="sb-wbq-link"
             onClick={() => void createTemplate()}
           >
-            Create page template
+            {t("schema.createPageTemplate")}
           </button>
         ) : null}
         {!creating || draft ? (
@@ -261,18 +256,21 @@ export function SchemaView({
               void copyText(client, defineStatement(tag, schemaFor(rows)))
             }
           >
-            Copy as tag.define
+            {t("schema.copyAsTagDefine")}
           </button>
         ) : null}
         {creating && !draft && writable && loaded?.tag === tag ? (
           <Button variant="primary" disabled={schemas.saving} onClick={create}>
-            Create schema
+            {t("schema.createSchema")}
           </Button>
         ) : null}
       </div>
       {!schemas.writable && schemas.ready ? (
         <BlockNote>
-          {readOnlyNote(schemas.access ?? { writable: false }, READ_ONLY_NOTE)}
+          {readOnlyNote(
+            schemas.access ?? { writable: false },
+            t("schema.readOnlyNote"),
+          )}
         </BlockNote>
       ) : null}
       {schemas.loadError ? (
@@ -288,52 +286,54 @@ export function SchemaView({
               void openRef(client, { path: CONFIG_PATH });
             }}
           >
-            Open {CONFIG_PAGE}
+            {t("schema.openPage", { page: CONFIG_PAGE })}
           </a>
         </div>
       ) : null}
       {conflict.length ? (
         <BlockNote>
-          #{tag} also gets a schema from{" "}
-          {conflict.map((c) => c.page).join(", ")}. The Workbench's definition
-          runs later and replaces it.
+          {t("schema.conflictNote", {
+            tag,
+            pages: conflict.map((c) => c.page).join(", "),
+          })}
         </BlockNote>
       ) : null}
       {result && !result.ok ? (
         <div className="sb-wb-cfg-error">
-          {result.savedButNotApplied ? "Saved, but not applied: " : ""}
+          {result.savedButNotApplied ? t("schema.savedNotApplied") : ""}
           {result.error}
         </div>
       ) : null}
       {stuck ? (
         <div className="sb-wb-cfg-unsaved">
           <span>
-            Your changes to #{tag} aren't saved
-            {schemas.blockError
-              ? "; they will be once the block is fixed."
-              : "."}
+            {t("schema.unsavedChanges", { tag })}
+            {schemas.blockError ? t("schema.unsavedBlockSuffix") : "."}
           </span>
           {result &&
           !result.ok &&
           !result.fieldErrors &&
           !schemas.blockError ? (
-            <Button onClick={() => void schemas.saveSoon(tag)}>Retry</Button>
+            <Button onClick={() => void schemas.saveSoon(tag)}>
+              {t("common.retry")}
+            </Button>
           ) : null}
-          <Button onClick={() => schemas.discard(tag)}>Discard</Button>
+          <Button onClick={() => schemas.discard(tag)}>
+            {t("common.discard")}
+          </Button>
         </div>
       ) : null}
       {result?.ok && result.shadowed.length ? (
         <BlockNote>
-          Saved, but a later script overrides {result.shadowed.join(", ")}, so
-          that part doesn't take effect.
+          {t("schema.shadowedNote", { names: result.shadowed.join(", ") })}
         </BlockNote>
       ) : null}
       {overrides.map(({ name, source }) => (
         <BlockNote key={name}>
-          <code>{name}</code> overrides the definition from{" "}
+          <code>{name}</code> {t("schema.overridesFrom")}{" "}
           <a
             href="#"
-            title="Open the definition"
+            title={t("schema.openDefinition")}
             onClick={(e) => {
               e.preventDefault();
               const ref = parseToRef(source.ref);
@@ -342,39 +342,38 @@ export function SchemaView({
           >
             {source.page}
           </a>
-          ; later library changes to this property won't apply.{" "}
+          {t("schema.overridesSuffix")}{" "}
           {writable ? (
             <button
               type="button"
               className="sb-wbq-link"
               onClick={() => schemas.reset(tag, name)}
             >
-              Reset to library
+              {t("schema.resetToLibrary")}
             </button>
           ) : null}
         </BlockNote>
       ))}
       {creating && !draft ? (
-        <BlockNote>
-          Found in this tag's objects. Pick the attributes to declare, then
-          create the schema. Nothing is required until you say so.
-        </BlockNote>
+        <BlockNote>{t("schema.createHint")}</BlockNote>
       ) : null}
       <div className="sb-workbench-body">
         {!loaded || loaded.tag !== tag ? (
-          <BlockNote>Loading…</BlockNote>
+          <BlockNote>{t("common.loading")}</BlockNote>
         ) : (
           <table className="sb-wbd-attrs">
             <thead>
               <tr>
-                {creating && !draft ? <th aria-label="Declare" /> : null}
-                <th>Attribute</th>
-                <th>Type</th>
-                <th>Description</th>
-                <th>Required</th>
-                <th>Present</th>
-                <th>Origin</th>
-                <th aria-label="Actions" />
+                {creating && !draft ? (
+                  <th aria-label={t("schema.col.declare")} />
+                ) : null}
+                <th>{t("schema.col.attribute")}</th>
+                <th>{t("schema.col.type")}</th>
+                <th>{t("schema.col.description")}</th>
+                <th>{t("schema.col.required")}</th>
+                <th>{t("schema.col.present")}</th>
+                <th>{t("schema.col.origin")}</th>
+                <th aria-label={t("common.actions")} />
               </tr>
             </thead>
             <tbody>
@@ -404,15 +403,19 @@ export function SchemaView({
         )}
       </div>
       <div className="sb-wb-footer">
-        <span>{rows.length.toLocaleString()} attributes</span>
-        {schemas.saving ? <span>Saving…</span> : null}
+        <span>
+          {t("schema.attributesCount", {
+            count: rows.length.toLocaleString(),
+          })}
+        </span>
+        {schemas.saving ? <span>{t("common.saving")}</span> : null}
         <span>
           {sampled >= SAMPLE_LIMIT
-            ? `Present counts come from a sample of ${SAMPLE_LIMIT} objects`
-            : `Present counts come from ${sampled.toLocaleString()} objects`}
+            ? t("schema.sampledFromLimit", { count: SAMPLE_LIMIT })
+            : t("schema.sampledFromCount", { count: sampled.toLocaleString() })}
         </span>
         <span className="sb-wb-cfg-saved-to">
-          Saved to{" "}
+          {t("common.savedTo")}{" "}
           <a
             href="#"
             onClick={(e) => {

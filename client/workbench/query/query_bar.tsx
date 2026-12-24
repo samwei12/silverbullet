@@ -1,6 +1,7 @@
 import { Button } from "@silverbulletmd/silverbullet/ui";
 import { useState } from "preact/hooks";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import {
   closeView,
   resolvedDock,
@@ -52,11 +53,11 @@ export function insertQuery(
   });
   if (elsewhere) {
     client.ui.flashNotification(
-      `Inserted at the cursor: ${target?.page} is no longer open`,
+      t("query.insertedElsewhere", { page: target?.page ?? "" }),
     );
     builder.setTarget(null);
   } else if (replace) {
-    client.ui.flashNotification("Updated the query on the page");
+    client.ui.flashNotification(t("query.updatedOnPage"));
     // Still the page's query: later changes update it again
     builder.setTarget({ page: target!.page, from, to: from + text.length });
   } else {
@@ -109,7 +110,7 @@ export function QueryBar({
   const target = builder.target;
 
   return (
-    <section className="sb-wbq-bar" aria-label="Query">
+    <section className="sb-wbq-bar" aria-label={t("query.barAria")}>
       <div className="sb-wbq-bar-line">
         {open ? null : (
           <button
@@ -117,7 +118,7 @@ export function QueryBar({
             className="sb-wbq-link"
             onClick={() => setOpen(true)}
           >
-            Show query
+            {t("query.showQuery")}
           </button>
         )}
         <span className="sb-wbq-spacer" />
@@ -126,9 +127,13 @@ export function QueryBar({
             variant={target ? "primary" : "default"}
             onClick={() => void insertAndClose(client, builder, text)}
           >
-            {replacing(builder) ? "Update page" : "Insert at cursor"}
+            {replacing(builder)
+              ? t("query.updatePage")
+              : t("query.insertAtCursor")}
           </Button>
-          <Button onClick={() => void copyText(client, text)}>Copy</Button>
+          <Button onClick={() => void copyText(client, text)}>
+            {t("common.copy")}
+          </Button>
           <Button
             onClick={() => {
               void session.run(
@@ -137,15 +142,15 @@ export function QueryBar({
               void showView(WORKBENCH_VIEW, { segment: "Console" });
             }}
           >
-            Run in Console
+            {t("query.runInConsole")}
           </Button>
         </span>
         {open ? (
           <button
             type="button"
             className="sb-wbq-x"
-            aria-label="Hide query text"
-            title="Hide query text"
+            aria-label={t("query.hideQueryText")}
+            title={t("query.hideQueryText")}
             onClick={() => setOpen(false)}
           >
             ✕

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "preact/hooks";
 import { SegmentedControl } from "../../../plug-api/ui/segmented_control.tsx";
+import { t, useLocale } from "../../i18n/index.ts";
 import { LuaRuntimeError } from "../../space_lua/runtime.ts";
 import type { ScriptRecord } from "../../space_lua.ts";
 import { openBlockSource, openRef } from "../shared/action.ts";
@@ -27,20 +28,23 @@ import {
   scriptStatusTitle,
 } from "./scripts.ts";
 
-const FILTERS: { value: ScriptFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "loaded", label: "Loaded" },
-  { value: "lazy", label: "Lazy" },
-  { value: "failed", label: "Failed" },
-  { value: "quarantined", label: "Quarantined" },
-  { value: "boot", label: "Boot" },
+const FILTERS: {
+  value: ScriptFilter;
+  labelKey:
+    | "code.filter.all"
+    | "code.filter.loaded"
+    | "code.filter.lazy"
+    | "code.filter.failed"
+    | "code.filter.quarantined"
+    | "code.filter.boot";
+}[] = [
+  { value: "all", labelKey: "code.filter.all" },
+  { value: "loaded", labelKey: "code.filter.loaded" },
+  { value: "lazy", labelKey: "code.filter.lazy" },
+  { value: "failed", labelKey: "code.filter.failed" },
+  { value: "quarantined", labelKey: "code.filter.quarantined" },
+  { value: "boot", labelKey: "code.filter.boot" },
 ];
-
-const BOOT_TITLE =
-  "Runs early, before the client starts (`-- boot: true` or Library/Config)";
-const LAZY_PENDING_TITLE =
-  "Declared `-- lazy: true`; waiting for first use of a name it defines";
-const LAZY_LOADED_TITLE = "Declared `-- lazy: true`; loaded on first use";
 
 /** What rows need besides their record; stable across renders. */
 type RowContext = {
@@ -50,6 +54,7 @@ type RowContext = {
 };
 
 export function ScriptsView({ client, focusTarget }: TabProps) {
+  useLocale();
   const { clientSystem } = client;
   const load = useLoad(clientSystem.spaceLuaEnv);
   const scripts = load?.scripts ?? [];
@@ -82,31 +87,41 @@ export function ScriptsView({ client, focusTarget }: TabProps) {
   return (
     <div className="sb-workbench">
       <BlockToolbar
-        noun="scripts"
+        filterLabel={t("code.filterScripts")}
+        showFromLabel={t("code.showScriptsFrom")}
         filter={blocks}
         onReload={() => void clientSystem.loadLuaScripts()}
       >
         <SegmentedControl
           items={FILTERS.map((f) => ({
-            label: `${f.label} ${counts[f.value]}`,
+            label: `${t(f.labelKey)} ${counts[f.value]}`,
           }))}
           activeIndex={filter}
           onPick={setFilter}
           takeFocus
-          ariaLabel="Show scripts"
+          ariaLabel={t("code.showScriptsAria")}
         />
       </BlockToolbar>
       <div className="sb-workbench-body">
         {client.bootConfig.disableSpaceLua ? (
-          <BlockNote>Space Lua is disabled for this space.</BlockNote>
+          <BlockNote>{t("code.luaDisabled")}</BlockNote>
         ) : !load ? (
-          <BlockNote>Scripts haven't loaded yet.</BlockNote>
+          <BlockNote>{t("code.scriptsNotLoaded")}</BlockNote>
         ) : scripts.length === 0 ? (
           <BlockNote>
-            This space has no <code>space-lua</code> blocks.
+            {t("code.noLuaBlocksBefore")}
+            <code>space-lua</code>
+            {t("code.noLuaBlocksAfter")}
           </BlockNote>
         ) : (
-          <BlockTable label="Scripts" columns={["Script", "Priority", "Load"]}>
+          <BlockTable
+            label={t("code.scriptsLabel")}
+            columns={[
+              t("code.colScript"),
+              t("code.colPriority"),
+              t("code.colLoad"),
+            ]}
+          >
             {visible.map((r) => (
               <ScriptRow
                 key={r.ref}
@@ -121,7 +136,9 @@ export function ScriptsView({ client, focusTarget }: TabProps) {
       {load && scripts.length > 0 ? (
         <div className="sb-wb-footer">
           <span>
-            {scripts.length} script{scripts.length === 1 ? "" : "s"}
+            {t(scripts.length === 1 ? "code.scriptOne" : "code.scriptMany", {
+              count: scripts.length,
+            })}
           </span>
           {(() => {
             const lazyScripts = scripts.filter((s) => s.lazy);
@@ -131,12 +148,19 @@ export function ScriptsView({ client, focusTarget }: TabProps) {
             ).length;
             return (
               <span>
-                {lazyScripts.length} lazy ({lazyLoaded} loaded)
+                {t("code.lazyCount", {
+                  count: lazyScripts.length,
+                  loaded: lazyLoaded,
+                })}
               </span>
             );
           })()}
-          <span>{Math.round(load.ms)} ms total</span>
-          <span>loaded {new Date(load.loadedAt).toLocaleTimeString()}</span>
+          <span>{t("code.msTotal", { ms: Math.round(load.ms) })}</span>
+          <span>
+            {t("code.loadedAt", {
+              time: new Date(load.loadedAt).toLocaleTimeString(),
+            })}
+          </span>
         </div>
       ) : null}
     </div>
@@ -162,19 +186,21 @@ function ScriptRow({
         numbers={[record.priority, formatLoadTime(record)]}
         marker={
           record.boot ? (
-            <span className="sb-wb-chip" title={BOOT_TITLE}>
-              boot
+            <span className="sb-wb-chip" title={t("code.bootTitle")}>
+              {t("code.chipBoot")}
             </span>
           ) : record.lazy ? (
             <span
               className="sb-wb-chip"
               title={
                 record.status === "lazy"
-                  ? LAZY_PENDING_TITLE
-                  : LAZY_LOADED_TITLE
+                  ? t("code.lazyPendingTitle")
+                  : t("code.lazyLoadedTitle")
               }
             >
-              {record.status === "lazy" ? "lazy" : "lazy · loaded"}
+              {record.status === "lazy"
+                ? t("code.chipLazy")
+                : t("code.chipLazyLoaded")}
             </span>
           ) : null
         }

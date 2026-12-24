@@ -38,11 +38,11 @@ function formatSize(bytes: number): string {
 
 function ago(ms: number, now: number): string {
   const minutes = Math.max(0, Math.floor((now - ms) / 60000));
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return t("overview.justNow");
+  if (minutes < 60) return t("overview.minAgo", { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return `${Math.floor(hours / 24)} d ago`;
+  if (hours < 24) return t("overview.hoursAgo", { count: hours });
+  return t("overview.daysAgo", { count: Math.floor(hours / 24) });
 }
 
 export function OverviewView({ client, builder, showing }: TabProps) {
@@ -174,69 +174,71 @@ export function OverviewView({ client, builder, showing }: TabProps) {
               whole: true,
             }}
           >
-            <Stat value={fmt(stats.relations)} sub="links and mentions" />
+            <Stat value={fmt(stats.relations)} sub={t("overview.linksSub")} />
           </Card>
           <Card
-            label="Documents"
+            label={t("overview.documents")}
             link={{
               to: LINKS.documents,
-              name: "Show documents in Data",
+              name: t("overview.showDocumentsInData"),
               whole: true,
             }}
           >
             <Stat
               value={fmt(stats.documents)}
-              sub={`${formatSize(stats.documentBytes)} total`}
+              sub={t("overview.totalSize", {
+                size: formatSize(stats.documentBytes),
+              })}
             />
           </Card>
-          <Card label="Top tags" wide={4}>
+          <Card label={t("overview.topTags")} wide={4}>
             <div className="sb-wbo-pills">
-              {stats.tags.map((t) => (
+              {stats.tags.map((tag) => (
                 <button
                   type="button"
-                  key={t.name}
+                  key={tag.name}
                   className="sb-wbo-pill"
-                  aria-label={`Open tag page for #${t.name}`}
-                  onClick={() => go({ kind: "tagPage", tag: t.name })}
+                  aria-label={t("overview.openTagPage", { tag: tag.name })}
+                  onClick={() => go({ kind: "tagPage", tag: tag.name })}
                 >
-                  #{t.name} <b>{fmt(t.count)}</b>
+                  #{tag.name} <b>{fmt(tag.count)}</b>
                 </button>
               ))}
-              <Link to={LINKS.allTags} name="Show all tags in Data">
-                {fmt(stats.tagTotal)} in use · all tags →
+              <Link to={LINKS.allTags} name={t("overview.showAllTagsInData")}>
+                {t("overview.tagsInUse", { count: fmt(stats.tagTotal) })}
               </Link>
             </div>
           </Card>
           {activity && (
             <>
               <Card
-                label="Activity"
+                label={t("overview.activity")}
                 wide={2}
                 link={{
                   to: LINKS.spaceLog,
-                  name: "Show activity in space log",
+                  name: t("overview.showActivityInLog"),
                 }}
               >
                 <Heatmap activity={activity} />
               </Card>
               <Card
-                label="Most edited in the last month"
+                label={t("overview.mostEdited")}
                 wide={2}
                 link={{
                   to: LINKS.spaceLog,
-                  name: "Show most edited in the last month in space log",
+                  name: t("overview.showMostEditedInLog"),
                 }}
               >
                 <div className="sb-wbo-rows">
                   {activity.topFiles.length === 0 && (
-                    <div className="sb-wbo-sub">No edits yet</div>
+                    <div className="sb-wbo-sub">{t("overview.noEditsYet")}</div>
                   )}
                   {activity.topFiles.map((f) => (
                     <button
                       type="button"
                       key={f.page}
                       className="sb-wbo-row"
-                      aria-label={`Open ${f.page}`}
+                      aria-label={t("overview.openPage", { page: f.page })}
                       onClick={() => go({ kind: "page", page: f.page })}
                     >
                       <span className="sb-wbo-name">{f.page}</span>
@@ -247,11 +249,11 @@ export function OverviewView({ client, builder, showing }: TabProps) {
               </Card>
               {showAuthors(activity) && (
                 <Card
-                  label="Edits by person in the last month"
+                  label={t("overview.editsByPerson")}
                   wide={2}
                   link={{
                     to: LINKS.spaceLog,
-                    name: "Show edits by person in space log",
+                    name: t("overview.showEditsByPersonInLog"),
                   }}
                 >
                   <div className="sb-wbo-rows">
@@ -268,9 +270,9 @@ export function OverviewView({ client, builder, showing }: TabProps) {
           )}
           {git && headline && (
             <Card
-              label="Git sync"
+              label={t("overview.gitSync")}
               wide={2}
-              link={{ to: LINKS.gitStatus, name: "Show Git status" }}
+              link={{ to: LINKS.gitStatus, name: t("overview.showGitStatus") }}
             >
               <div
                 className={`sb-wbo-value${headline.tone ? ` sb-wbo-${headline.tone}` : ""}`}
@@ -278,7 +280,7 @@ export function OverviewView({ client, builder, showing }: TabProps) {
                 {headline.to ? (
                   <Link
                     to={headline.to}
-                    name="Show conflicts in Maintenance"
+                    name={t("overview.showConflictsInMaintenance")}
                     className={headline.tone && `sb-wbo-${headline.tone}`}
                   >
                     {headline.text}
@@ -289,17 +291,19 @@ export function OverviewView({ client, builder, showing }: TabProps) {
               </div>
               <div className="sb-wbo-sub">
                 {git.snapshot.lastSuccess
-                  ? `last sync ${ago(git.snapshot.lastSuccess, now)}`
-                  : "not synced yet"}
+                  ? t("overview.lastSync", {
+                      time: ago(git.snapshot.lastSuccess, now),
+                    })
+                  : t("overview.notSyncedYet")}
                 {!!conflicts && !headline.to && (
                   <>
                     {" · "}
                     <Link
                       to={LINKS.maintenance}
-                      name="Show conflicts in Maintenance"
+                      name={t("overview.showConflictsInMaintenance")}
                       className="sb-wbo-danger"
                     >
-                      {fmt(conflicts)} conflicts
+                      {t("overview.conflictsCount", { count: fmt(conflicts) })}
                     </Link>
                   </>
                 )}
@@ -307,30 +311,37 @@ export function OverviewView({ client, builder, showing }: TabProps) {
             </Card>
           )}
           {runtime && (
-            <Card label="Runtime" wide={2}>
+            <Card label={t("overview.runtime")} wide={2}>
               <dl className="sb-wbo-kv">
-                <dt>Version</dt>
+                <dt>{t("overview.version")}</dt>
                 <dd>{runtime.version}</dd>
-                <dt>Scripts</dt>
+                <dt>{t("overview.scripts")}</dt>
                 <dd>
-                  <Link to={LINKS.scripts} name="Show scripts in the Code tab">
+                  <Link
+                    to={LINKS.scripts}
+                    name={t("overview.showScriptsInCode")}
+                  >
                     {fmt(runtime.scripts)}
                     {runtime.scriptsFailed > 0 && (
                       <span className="sb-wbo-danger">
                         {" "}
-                        · {fmt(runtime.scriptsFailed)} failed
+                        {t("overview.failedSuffix", {
+                          count: fmt(runtime.scriptsFailed),
+                        })}
                       </span>
                     )}
                   </Link>
                 </dd>
-                <dt>Styles</dt>
+                <dt>{t("overview.styles")}</dt>
                 <dd>
-                  <Link to={LINKS.styles} name="Show styles in the Code tab">
+                  <Link to={LINKS.styles} name={t("overview.showStylesInCode")}>
                     {fmt(runtime.styles)}
                     {runtime.stylesEmpty > 0 && (
                       <span className="sb-wbo-danger">
                         {" "}
-                        · {fmt(runtime.stylesEmpty)} empty
+                        {t("overview.emptySuffix", {
+                          count: fmt(runtime.stylesEmpty),
+                        })}
                       </span>
                     )}
                   </Link>

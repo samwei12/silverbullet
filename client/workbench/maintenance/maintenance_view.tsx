@@ -31,21 +31,8 @@ const SEVERITIES: { value: Severity | "all"; label: string }[] = [
 
 const ROW_LIMIT = 20;
 const fmt = (n: number) => n.toLocaleString();
-const plural = (n: number, word: string) =>
-  `${fmt(n)} ${word}${n === 1 ? "" : "s"}`;
 
 type RowDeps = { open: () => Promise<void>; copy: () => Promise<void> };
-
-const OPEN: Action<RowDeps> = {
-  label: "Open",
-  icon: "open",
-  run: (d) => d.open(),
-};
-const COPY: Action<RowDeps> = {
-  label: "Copy message",
-  icon: "copy",
-  run: (d) => d.copy(),
-};
 
 const SPACE_ACTIONS: Action<Client>[] = [
   {
@@ -264,12 +251,9 @@ function DeepStatus(props: {
   if (state.kind === "idle") {
     return (
       <DeepLine>
-        <span className="sb-wbm-explain">
-          Lints every page and renders every widget to find YAML, Lua, schema,
-          anchor and widget errors. Takes a while on large spaces.
-        </span>
+        <span className="sb-wbm-explain">{t("maintenance.deepExplain")}</span>
         <Button variant="primary" onClick={props.onRun}>
-          Run space-wide lint
+          {t("maintenance.runDeepLint")}
         </Button>
       </DeepLine>
     );
@@ -279,15 +263,23 @@ function DeepStatus(props: {
       <DeepLine>
         <div className="sb-wbm-progress">
           <span>
-            {fmt(state.done)} / {fmt(state.total)} pages
+            {t("maintenance.deepProgressPages", {
+              done: fmt(state.done),
+              total: fmt(state.total),
+            })}
           </span>
           <Progress value={state.total ? state.done / state.total : 0} />
           <span className="sb-wbm-page">{state.page}</span>
           <span className="sb-wbm-hint">
-            {plural(state.found.length, "finding")} so far
+            {t(
+              state.found.length === 1
+                ? "maintenance.deepFindingOne"
+                : "maintenance.deepFindingMany",
+              { count: fmt(state.found.length) },
+            )}
           </span>
         </div>
-        <Button onClick={props.onCancel}>Cancel</Button>
+        <Button onClick={props.onCancel}>{t("common.cancel")}</Button>
       </DeepLine>
     );
   }
@@ -297,24 +289,31 @@ function DeepStatus(props: {
     minute: "2-digit",
     hourCycle: "h23",
   });
+  const pages = t(
+    state.pages === 1 ? "maintenance.deepPageOne" : "maintenance.deepPageMany",
+    { count: fmt(state.pages) },
+  );
   return (
     <>
       <DeepLine>
         <span className="sb-wbm-hint">
-          ran {time} · {plural(state.pages, "page")} ·{" "}
-          {seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s
-          {state.canceled ? " · canceled" : ""}
+          {t("maintenance.deepRanSummary", {
+            time,
+            pages,
+            seconds: seconds < 10 ? seconds.toFixed(1) : Math.round(seconds),
+          })}
+          {state.canceled ? ` ${t("maintenance.deepCanceled")}` : ""}
         </span>
-        <Button onClick={props.onRun}>Run again</Button>
+        <Button onClick={props.onRun}>{t("maintenance.runAgain")}</Button>
       </DeepLine>
       {state.error !== undefined ? (
         <div className="sb-wbm-failed" role="alert">
-          Space-wide lint failed: {state.error}
+          {t("maintenance.deepFailed", { error: state.error })}
         </div>
       ) : state.found.length === 0 ? (
         <div className="sb-wbm-clean">
           <Icon name="check" size={14} class="sb-wbm-check" />
-          <span>No problems found</span>
+          <span>{t("maintenance.noProblemsFound")}</span>
         </div>
       ) : null}
     </>
@@ -344,7 +343,7 @@ function ProblemRows(props: {
       ))}
       {problems.length > shown.length && (
         <button type="button" className="sb-wbm-more" onClick={props.onMore}>
-          + {fmt(problems.length - shown.length)} more
+          {t("common.plusMoreCount", { count: fmt(problems.length - shown.length) })}
         </button>
       )}
     </>
@@ -381,6 +380,16 @@ function ProblemRow({
     ref?.details?.type === "linecolumn" ? `:${ref.details.line}` : "";
   const severityIcon = SEVERITY_ICONS[problem.severity];
   const hint = refText ? ` (${refText})` : "";
+  const openAction: Action<RowDeps> = {
+    label: t("common.open"),
+    icon: "open",
+    run: (d) => d.open(),
+  };
+  const copyAction: Action<RowDeps> = {
+    label: t("maintenance.copyMessage"),
+    icon: "copy",
+    run: (d) => d.copy(),
+  };
   return (
     <div
       className={`sb-wbm-row sb-wbm-${problem.severity}${canOpen ? " sb-wbm-openable" : ""}`}
@@ -393,7 +402,13 @@ function ProblemRow({
         tabIndex={canOpen ? 0 : undefined}
         aria-label={
           canOpen
-            ? `Open ${problem.severity}: ${problem.label}${line}, ${problem.message}${hint}`
+            ? t("maintenance.openProblemAria", {
+                severity: problem.severity,
+                label: problem.label,
+                line,
+                message: problem.message,
+                hint,
+              })
             : undefined
         }
         onKeyDown={
@@ -415,7 +430,10 @@ function ProblemRow({
         <span className="sb-wbm-message">{problem.message}</span>
         <span className="sb-wbm-source">{problem.source}</span>
       </div>
-      <ActionMenu actions={canOpen ? [OPEN, COPY] : [COPY]} deps={deps} />
+      <ActionMenu
+        actions={canOpen ? [openAction, copyAction] : [copyAction]}
+        deps={deps}
+      />
     </div>
   );
 }

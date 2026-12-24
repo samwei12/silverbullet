@@ -20,6 +20,7 @@ import type {
 } from "../../../../plug-api/ui/tree_types.ts";
 import { TreeView } from "../../../../plug-api/ui/tree_view.tsx";
 import type { Client } from "../../../client.ts";
+import { t, useLocale } from "../../../i18n/index.ts";
 import type { Tracker } from "../../../space_lua/dependencies.ts";
 import {
   activateOnKey,
@@ -319,7 +320,11 @@ export function DocumentRowsBody({
           }
           onAction={(index, action) => onAction?.(action, shown[index].obj)}
         />
-        {more > 0 && <div className="sb-nav-more">{more} more</div>}
+        {more > 0 && (
+          <div className="sb-nav-more">
+            {t("common.moreCount", { count: more })}
+          </div>
+        )}
       </>
     );
   }
@@ -456,7 +461,9 @@ export function DocumentRowsBody({
         })
       )}
       {!isTree && more > 0 && (
-        <div className="sb-page-widget-more">{more} more</div>
+        <div className="sb-page-widget-more">
+          {t("common.moreCount", { count: more })}
+        </div>
       )}
     </>
   );
@@ -651,6 +658,7 @@ function DocumentRows({
       />
     ) : undefined;
   if (!frame) {
+    useLocale();
     return (
       <InlineBody
         pending={pending || rows === undefined || !expansion.ready}
@@ -662,8 +670,8 @@ function DocumentRows({
             <input
               className="sb-nav-input"
               type="text"
-              aria-label="Filter view"
-              placeholder={meta.placeholder ?? "Filter"}
+              aria-label={t("nav.filterView")}
+              placeholder={meta.placeholder ?? t("common.filter")}
               value={phrase}
               onInput={(event) => setPhrase(event.currentTarget.value)}
               onKeyDown={(event) => {
@@ -682,7 +690,9 @@ function DocumentRows({
           !pending &&
           !error &&
           displayedRows?.length === 0 && (
-            <div className="sb-nav-empty">{meta.emptyText ?? "No results"}</div>
+            <div className="sb-nav-empty">
+              {meta.emptyText ?? t("common.noResults")}
+            </div>
           )}
       </InlineBody>
     );

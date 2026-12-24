@@ -4,6 +4,7 @@ import type {
   SpaceActivity,
 } from "@silverbulletmd/silverbullet/type/revisions";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import { LuaEnv } from "../../space_lua/runtime.ts";
 import { isUserPage } from "../../user_pages.ts";
 import { styleStatus } from "../styles/styles.ts";
@@ -189,22 +190,28 @@ export function gitHeadline(
   const { sync } = snapshot;
   switch (sync?.state) {
     case "error":
-      return { text: "Sync failed", tone: "danger" };
+      return { text: t("overview.gitSyncFailed"), tone: "danger" };
     case "conflicted":
       return {
-        text: `${(conflicts ?? sync.paths.length).toLocaleString()} conflicted`,
+        text: t("overview.gitConflicted", {
+          count: (conflicts ?? sync.paths.length).toLocaleString(),
+        }),
         tone: "danger",
         to: LINKS.maintenance,
       };
     case "paused":
-      return { text: "Paused", tone: "warning" };
+      return { text: t("overview.gitPaused"), tone: "warning" };
     case "syncing":
-      return { text: "Syncing…" };
+      return { text: t("overview.gitSyncing") };
   }
-  if (snapshot.paused) return { text: "Paused", tone: "warning" };
+  if (snapshot.paused) return { text: t("overview.gitPaused"), tone: "warning" };
   return snapshot.pending
-    ? { text: `${snapshot.pending.toLocaleString()} pending` }
-    : { text: "Up to date" };
+    ? {
+        text: t("overview.gitPending", {
+          count: snapshot.pending.toLocaleString(),
+        }),
+      }
+    : { text: t("overview.gitUpToDate") };
 }
 
 export function overviewDeps(client: Client): OverviewDeps {

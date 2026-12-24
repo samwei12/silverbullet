@@ -1,4 +1,5 @@
 import { useReducer, useRef } from "preact/hooks";
+import { t } from "../../i18n/index.ts";
 import type { Action } from "../shared/action.ts";
 import { errorMessage } from "../shared/value_preview.ts";
 import * as backend from "./libraries_backend.ts";
@@ -434,19 +435,27 @@ export function rowActions(
   if (writable && row.updatable) {
     actions.push(
       row.kind === "library" && row.check?.state === "localChanged"
-        ? { label: "Revert", icon: "revert", run: deps.revert }
-        : { label: "Update", icon: "reload", run: deps.update },
+        ? { label: t("common.revert"), icon: "revert", run: deps.revert }
+        : { label: t("common.update"), icon: "reload", run: deps.update },
     );
   }
   if (row.openable) {
-    actions.push({ label: "Open page", icon: "open", run: deps.open });
+    actions.push({
+      label: t("common.openPage"),
+      icon: "open",
+      run: deps.open,
+    });
   }
   if (row.uri) {
-    actions.push({ label: "Copy URI", icon: "copy", run: deps.copy });
+    actions.push({
+      label: t("libraries.copyUri"),
+      icon: "copy",
+      run: deps.copy,
+    });
   }
   if (writable && row.removable) {
     actions.push({
-      label: "Remove",
+      label: t("common.remove"),
       icon: "remove",
       run: deps.remove,
       disabled: row.removeBlocked,
@@ -456,10 +465,13 @@ export function rowActions(
 }
 
 export const removeMessage = (row: LibraryRow) =>
-  `Remove ${KINDS[row.kind].noun} "${row.name}"?`;
+  t("libraries.confirmRemove", {
+    noun: t(`libraries.noun.${row.kind}`),
+    name: row.name,
+  });
 
 export const revertMessage = (row: LibraryRow) =>
-  `Discard your changes to "${row.name}" and restore the installed version?`;
+  t("libraries.confirmRevert", { name: row.name });
 
 /** Asks `message` before `act`; a failing dialog shows in the row's section, like a failing action. */
 export async function confirmThen(
@@ -506,7 +518,10 @@ export const installedWithMessage = (
   r: { page: string; requirements: string[] },
   label: (name: string) => string = libraryLabel,
 ) =>
-  `Installed ${label(r.page)} and what it requires: ${r.requirements.map(label).join(", ")}`;
+  t("libraries.installedWithReqs", {
+    name: label(r.page),
+    requirements: r.requirements.map(label).join(", "),
+  });
 
 export const plural = (n: number, one: string, many: string) =>
   `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -537,7 +552,7 @@ export async function updateAllLibraries(
       (l) => isUpdatable(l) && deps.canWriteLibrary(l.name),
     );
     if (targets.length === 0) {
-      setInfo("installed", "Nothing to update");
+      setInfo("installed", t("libraries.nothingToUpdate"));
       return;
     }
     setError("installed", undefined);
@@ -569,8 +584,16 @@ export async function updateAllLibraries(
     setInfo(
       "installed",
       updated.length === 0
-        ? "All libraries already up to date"
-        : `Updated ${plural(updated.length, "library", "libraries")}: ${updated.join(", ")}`,
+        ? t("libraries.allLibrariesUpToDate")
+        : t("libraries.updatedLibraries", {
+            count: t(
+              updated.length === 1
+                ? "libraries.libraryOne"
+                : "libraries.libraryMany",
+              { count: updated.length.toLocaleString() },
+            ),
+            names: updated.join(", "),
+          }),
     );
   } finally {
     guard.running = false;
@@ -700,8 +723,16 @@ export function useLibraries(canWrite: (path: string) => boolean) {
     setInfo(
       "repositories",
       updated.length === 0
-        ? "All repositories already up to date"
-        : `Updated ${plural(updated.length, "repository", "repositories")}: ${updated.join(", ")}`,
+        ? t("libraries.allReposUpToDate")
+        : t("libraries.updatedRepos", {
+            count: t(
+              updated.length === 1
+                ? "libraries.repositoryOne"
+                : "libraries.repositoryMany",
+              { count: updated.length.toLocaleString() },
+            ),
+            names: updated.join(", "),
+          }),
     );
   };
 
@@ -718,8 +749,8 @@ export function useLibraries(canWrite: (path: string) => boolean) {
       setInfo(
         rowSection(row),
         r.data.changed
-          ? `Updated ${row.name}`
-          : `${row.name} is already up to date`,
+          ? t("libraries.updatedOne", { name: row.name })
+          : t("libraries.alreadyUpToDate", { name: row.name }),
       );
     }
   };
@@ -729,7 +760,7 @@ export function useLibraries(canWrite: (path: string) => boolean) {
     const r = await updateLibrary({ name: row.name, uri: row.uri! }, true);
     if (r.ok) {
       dispatch({ type: "unchecked", names: [row.name] });
-      setInfo("installed", `Reverted ${row.name}`);
+      setInfo("installed", t("libraries.revertedOne", { name: row.name }));
     }
   };
 

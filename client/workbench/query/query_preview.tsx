@@ -2,6 +2,7 @@ import { Button } from "@silverbulletmd/silverbullet/ui";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { SegmentedControl } from "../../../plug-api/ui/segmented_control.tsx";
 import type { Client } from "../../client.ts";
+import { t } from "../../i18n/index.ts";
 import { LuaRuntimeError } from "../../space_lua/runtime.ts";
 import { errorFrames, LuaErrorDetails } from "../shared/lua_error.tsx";
 import { RenderedValue } from "../shared/rendered_value.tsx";
@@ -116,8 +117,8 @@ export function QueryPreview({
       body = (
         <div className="sb-wbq-note">
           {client.fullIndexCompleted
-            ? `No ${sourceLabel(m.source)} objects match.`
-            : "The index is still being built."}
+            ? t("query.noObjectsMatch", { source: sourceLabel(m.source) })
+            : t("query.indexBuilding")}
         </div>
       );
     } else {
@@ -131,18 +132,20 @@ export function QueryPreview({
   }
 
   return (
-    <section className="sb-wbq-preview" aria-label="Results">
+    <section className="sb-wbq-preview" aria-label={t("query.resultsAria")}>
       <div className="sb-wbq-preview-head">
         <span className="sb-wbq-heading">{header}</span>
         <span className="sb-wbq-spacer" />
         {builder.editing ? null : (
-          <Button onClick={() => builder.setEditing(true)}>Edit query</Button>
+          <Button onClick={() => builder.setEditing(true)}>
+            {t("query.editQuery")}
+          </Button>
         )}
         <SegmentedControl
-          items={[{ label: "Rendered" }, { label: "Lua" }]}
+          items={[{ label: t("query.rendered") }, { label: t("query.lua") }]}
           activeIndex={view}
           onPick={setView}
-          ariaLabel="Show the results as"
+          ariaLabel={t("query.showResultsAs")}
         />
       </div>
       <div className="sb-wbq-preview-body">{body}</div>

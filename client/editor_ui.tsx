@@ -50,6 +50,8 @@ import {
   t,
   tActionButtonDescription,
   tKnownMessage,
+  tViewLabel,
+  tViewTitle,
   useLocale,
 } from "./i18n/index.ts";
 import { installKeyboardViewport } from "./lib/keyboard_viewport.ts";
@@ -278,12 +280,12 @@ export class MainUI {
     return new Promise((resolve) => {
       this.viewDispatch({
         type: "show-filterbox",
-        label,
+        label: tKnownMessage(label),
         options,
-        placeHolder,
-        helpText,
+        placeHolder: tKnownMessage(placeHolder),
+        helpText: tKnownMessage(helpText),
         allowNew: opts.allowNew,
-        newHint: opts.newHint,
+        newHint: opts.newHint ? tKnownMessage(opts.newHint) : opts.newHint,
         onSelect: (option: any) => {
           this.viewDispatch({ type: "hide-filterbox" });
           this.client.focus();
@@ -456,7 +458,9 @@ export class MainUI {
       const meta = resolveMeta(name);
       if (!meta) return undefined;
       return {
-        label: meta.title ?? meta.label ?? name,
+        label: meta.label
+          ? tViewLabel(name, meta.label)
+          : tViewTitle(name, meta.title ?? name),
         expanded: !!navSlots[slot],
         onClick: () => void toggleMobileDock(slot, name),
       };

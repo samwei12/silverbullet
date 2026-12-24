@@ -1,4 +1,5 @@
 import { useMemo } from "preact/hooks";
+import { t, useLocale } from "../../i18n/index.ts";
 import { openBlockSource } from "../shared/action.ts";
 import {
   BlockNote,
@@ -10,16 +11,10 @@ import {
 } from "../shared/block_ui.tsx";
 import { refMatches } from "../shared/blocks.ts";
 import type { TabProps } from "../tab.ts";
-import { type StyleStatus, styleStatus } from "./styles.ts";
-
-const STATUS_TITLES: Record<StyleStatus, string> = {
-  applied: "Applied",
-  empty:
-    "No rules parsed: the browser dropped this CSS, which usually means a syntax error",
-  inactive: "Not applied: this block belongs to a theme that isn't active",
-};
+import { styleStatus } from "./styles.ts";
 
 export function StylesView({ client, focusTarget }: TabProps) {
+  useLocale();
   const { spaceStyles } = client;
   const load = useLoad(spaceStyles);
   const styles = load?.styles ?? [];
@@ -37,21 +32,31 @@ export function StylesView({ client, focusTarget }: TabProps) {
   return (
     <div className="sb-workbench">
       <BlockToolbar
-        noun="styles"
+        filterLabel={t("code.filterStyles")}
+        showFromLabel={t("code.showStylesFrom")}
         filter={blocks}
         onReload={() => void client.reloadCustomStyles()}
       />
       <div className="sb-workbench-body">
         {client.bootConfig.disableSpaceStyle ? (
-          <BlockNote>Space Style is disabled for this space.</BlockNote>
+          <BlockNote>{t("code.styleDisabled")}</BlockNote>
         ) : !load ? (
-          <BlockNote>Styles haven't loaded yet.</BlockNote>
+          <BlockNote>{t("code.stylesNotLoaded")}</BlockNote>
         ) : styles.length === 0 ? (
           <BlockNote>
-            This space has no <code>space-style</code> blocks or themes.
+            {t("code.noLuaBlocksBefore")}
+            <code>space-style</code>
+            {t("code.noStyleBlocksAfter")}
           </BlockNote>
         ) : (
-          <BlockTable label="Styles" columns={["Style", "Priority", "Rules"]}>
+          <BlockTable
+            label={t("code.stylesLabel")}
+            columns={[
+              t("code.colStyle"),
+              t("code.colPriority"),
+              t("code.colRules"),
+            ]}
+          >
             {visible.map((s) => {
               const status = styleStatus(s);
               return (
@@ -60,12 +65,12 @@ export function StylesView({ client, focusTarget }: TabProps) {
                   block={s}
                   label={blocks.labels.get(s.ref) ?? { page: s.ref }}
                   status={status}
-                  statusTitle={STATUS_TITLES[status]}
+                  statusTitle={t(`code.styleStatus.${status}`)}
                   numbers={[s.priority, s.active ? s.rules : "–"]}
                   marker={
                     s.theme ? (
                       <span className="sb-wb-chip" title={s.theme}>
-                        Theme: {s.themeName}
+                        {t("code.themeChip", { name: s.themeName ?? "" })}
                       </span>
                     ) : null
                   }
@@ -81,15 +86,27 @@ export function StylesView({ client, focusTarget }: TabProps) {
       {load && styles.length > 0 ? (
         <div className="sb-wb-footer">
           <span>
-            {applied.length} style{applied.length === 1 ? "" : "s"}
+            {t(applied.length === 1 ? "code.styleOne" : "code.styleMany", {
+              count: applied.length,
+            })}
           </span>
           {applied.length < styles.length ? (
-            <span>{styles.length - applied.length} inactive</span>
+            <span>
+              {t("code.inactiveCount", {
+                count: styles.length - applied.length,
+              })}
+            </span>
           ) : null}
           <span>
-            {totalRules} rule{totalRules === 1 ? "" : "s"}
+            {t(totalRules === 1 ? "code.ruleOne" : "code.ruleMany", {
+              count: totalRules,
+            })}
           </span>
-          <span>loaded {new Date(load.loadedAt).toLocaleTimeString()}</span>
+          <span>
+            {t("code.loadedAt", {
+              time: new Date(load.loadedAt).toLocaleTimeString(),
+            })}
+          </span>
         </div>
       ) : null}
     </div>

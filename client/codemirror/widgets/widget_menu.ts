@@ -5,6 +5,7 @@ import {
   iconElement,
 } from "../../components/chrome_icons.tsx";
 import type { PopupEntry } from "../../components/popup_menu.ts";
+import { t } from "../../i18n/index.ts";
 import { iconSvg } from "../../../plug-api/ui/icons/registry.ts";
 
 export type WidgetActionId =
@@ -79,16 +80,19 @@ export function widgetMenuEntries(
   const out: PopupEntry<WidgetActionId>[] = [];
   const action = (id: WidgetActionId, label: string) =>
     out.push(widgetMenuItem(id, label));
-  if (caps.definition) action("definition", "Go to definition");
-  if (caps.open) action("open", "Open");
-  if (caps.edit) action("edit", "Edit source");
-  if (caps.copy) action("copy", "Copy as Markdown");
+  if (caps.definition) action("definition", t("nav.goToDefinition"));
+  if (caps.open) action("open", t("common.open"));
+  if (caps.edit) action("edit", t("editor.editSource"));
+  if (caps.copy) action("copy", t("common.copyAsMarkdown"));
   if (caps.remove || caps.deletePage) {
     out.push({ kind: "separator" });
     if (caps.remove) {
-      action("remove", caps.deletePage ? "Delete frontmatter" : "Delete");
+      action(
+        "remove",
+        caps.deletePage ? t("editor.deleteFrontmatter") : t("common.delete"),
+      );
     }
-    if (caps.deletePage) action("deletePage", "Delete page");
+    if (caps.deletePage) action("deletePage", t("editor.deletePage"));
   }
   return out;
 }
