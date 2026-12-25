@@ -634,6 +634,18 @@
   .sb-nav-segment-row {
     grid-area: segments;
     padding: 0;
+    min-width: 0;
+
+    .sb-segments {
+      flex-wrap: nowrap;
+      max-width: 100%;
+    }
+
+    .sb-segment {
+      flex-shrink: 0;
+      gap: 3px;
+      padding: 3px 6px;
+    }
   }
 
   // Trees: the actions take their own place at the end of the row, so a
