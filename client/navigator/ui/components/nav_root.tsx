@@ -25,6 +25,7 @@ import type { RowSummary } from "../../../../plug-api/ui/tree_types.ts";
 import { TreeView } from "../../../../plug-api/ui/tree_view.tsx";
 import type { Client } from "../../../client.ts";
 import { CloseIcon } from "../../../components/chrome_icons.tsx";
+import type { PopupEntry } from "../../../components/popup_menu.ts";
 import {
   t,
   tViewAction,
@@ -352,6 +353,52 @@ export function NavRoot({
   const openFolders = [...folderPaths].filter((path) =>
     treeDisplay?.effectiveExpanded.has(path),
   ).length;
+  const spaceTreeItems =
+    spaceTree && view
+      ? [
+          // The folder actions that also work on the top of the
+          // space, run on the tree's root
+          ...rowActionItems({
+            actions: localizedActions ?? [],
+            icons: view.actionIcons,
+            mask: view.rowState?.byPath?.get("")?.actions,
+            readOnly,
+            root: true,
+            onRun: (index) =>
+              void engine.action(view.name, index, {
+                name: "",
+                isFolder: true,
+              }),
+          }),
+          {
+            label: t("nav.collapseAllFolders"),
+            icon: iconElement("square-minus"),
+            disabled: treeFiltering || openFolders === 0,
+            run: cmd.collapseAllFolders,
+          },
+          {
+            label: t("nav.expandAllFolders"),
+            icon: iconElement("square-plus"),
+            disabled: treeFiltering || openFolders === folderPaths.size,
+            run: cmd.expandAllFolders,
+          },
+        ]
+      : undefined;
+  const spaceTreePopupItems: PopupEntry[] | undefined = spaceTreeItems?.map(
+    (item, index) => ({
+      kind: "item" as const,
+      id:
+        item.run === cmd.collapseAllFolders
+          ? "tree:collapse-all"
+          : item.run === cmd.expandAllFolders
+            ? "tree:expand-all"
+            : `tree:action:${index}`,
+      label: item.label,
+      icon: () => (item.icon ? item.icon.cloneNode(true) : ""),
+      disabled: item.disabled ? item.label : undefined,
+      run: item.run,
+    }),
+  );
 
   // A drawer has no draggable edge, so it needs no room reserved beside its
   // scrollbar either -- the class that reserves it goes with the handle.
@@ -367,6 +414,7 @@ export function NavRoot({
         (showResizer ? " sb-nav-resizable" : "")
       }
       data-slot={slot}
+      data-view={view?.name}
       aria-busy={pending}
       style={mode === undefined ? undefined : { flex: mode }}
       onKeyDownCapture={(event) => {
@@ -470,11 +518,12 @@ export function NavRoot({
             }
           />
           {loading && <LoadingIndicator />}
-          {/* Docked panels put placement switching inside ⋯ so the panel icon
-              collapses the dock directly without a redundant × button. */}
+          {/* Docked panels fold view actions and placement switching into one
+              overflow menu so the header never shows duplicate ⋮ buttons. */}
           <ViewActionsMenu
             client={client}
             copy={hasContent && !fatalError ? content?.copy : undefined}
+            items={isDock ? spaceTreePopupItems : undefined}
             dock={
               isDock && view
                 ? {
@@ -517,7 +566,7 @@ export function NavRoot({
         {segments && !NativeBody && (
           <div
             className={
-              spaceTree || dropdown
+              (spaceTree && !isDock) || dropdown
                 ? "sb-nav-segment-row sb-nav-segment-row-actions"
                 : "sb-nav-segment-row"
             }
@@ -537,40 +586,12 @@ export function NavRoot({
               ariaLabel={t("nav.segmentsLabel")}
             />
             {dropdown}
-            {spaceTree && view && (
+            {!isDock && spaceTree && view && spaceTreeItems && (
               <div className="sb-nav-tree-actions">
                 <RowMenu
                   label={t("nav.spaceTreeActions")}
                   tabIndex={0}
-                  items={[
-                    // The folder actions that also work on the top of the
-                    // space, run on the tree's root
-                    ...rowActionItems({
-                      actions: localizedActions ?? [],
-                      icons: view.actionIcons,
-                      mask: view.rowState?.byPath?.get("")?.actions,
-                      readOnly,
-                      root: true,
-                      onRun: (index) =>
-                        void engine.action(view.name, index, {
-                          name: "",
-                          isFolder: true,
-                        }),
-                    }),
-                    {
-                      label: t("nav.collapseAllFolders"),
-                      icon: iconElement("square-minus"),
-                      disabled: treeFiltering || openFolders === 0,
-                      run: cmd.collapseAllFolders,
-                    },
-                    {
-                      label: t("nav.expandAllFolders"),
-                      icon: iconElement("square-plus"),
-                      disabled:
-                        treeFiltering || openFolders === folderPaths.size,
-                      run: cmd.expandAllFolders,
-                    },
-                  ]}
+                  items={spaceTreeItems}
                 />
               </div>
             )}

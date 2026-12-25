@@ -30,18 +30,21 @@ export function ViewActionsMenu({
   client,
   definition,
   copy,
+  items,
   dock,
 }: {
   client: Pick<Client, "navigate">;
   definition?: Ref;
   copy?: () => Promise<void>;
+  items?: PopupEntry[];
   dock?: DockPlacementOptions;
 }) {
   useLocale();
   const close = useRef<() => void>();
   useEffect(() => () => close.current?.(), []);
+  const hasItems = !!items && items.length > 0;
   const hasDockMenu = !!dock && dock.supported.length > 1;
-  if (!definition && !copy && !hasDockMenu) return null;
+  if (!definition && !copy && !hasItems && !hasDockMenu) return null;
   return (
     <div className="sb-dock-menu-anchor">
       <button
@@ -62,6 +65,10 @@ export function ViewActionsMenu({
               ? [widgetMenuItem("copy", t("common.copyAsMarkdown"))]
               : []),
           ];
+          if (hasItems && items) {
+            if (entries.length > 0) entries.push({ kind: "separator" });
+            entries.push(...items);
+          }
           if (hasDockMenu && dock) {
             if (entries.length > 0) entries.push({ kind: "separator" });
             entries.push({ kind: "info", text: t("nav.dockPlacement") });

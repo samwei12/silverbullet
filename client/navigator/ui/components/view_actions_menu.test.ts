@@ -148,3 +148,60 @@ test("copy action and dock placement are separated and localized in zh-CN", () =
     "底部面板",
   ]);
 });
+
+test("docked view items (e.g. space tree actions) share the single ⋯ menu with placement", () => {
+  setLocale("zh-CN");
+  const collapseAll = vi.fn();
+  const expandAll = vi.fn();
+  const host = mount({
+    client: { navigate: vi.fn() },
+    items: [
+      {
+        kind: "item",
+        id: "tree:collapse-all",
+        label: "折叠所有文件夹",
+        icon: "",
+        run: collapseAll,
+      },
+      {
+        kind: "item",
+        id: "tree:expand-all",
+        label: "展开所有文件夹",
+        icon: "",
+        disabled: "展开所有文件夹",
+        run: expandAll,
+      },
+    ],
+    dock: {
+      name: "std.spaceTree",
+      current: "lhs",
+      supported: ["lhs", "rhs", "bhs", "modal"],
+    },
+  });
+  expect(host.querySelectorAll("button")).toHaveLength(1);
+  host.querySelector<HTMLButtonElement>("button")!.click();
+  expect(document.querySelector(".sb-widget-menu-separator")).not.toBeNull();
+  expect(document.querySelector(".sb-widget-menu-info")?.textContent).toBe(
+    "停靠位置",
+  );
+  expect(items()).toEqual([
+    "折叠所有文件夹",
+    "展开所有文件夹",
+    "左侧边栏",
+    "右侧边栏",
+    "底部面板",
+    "弹窗",
+  ]);
+  const expandBtn = document.querySelector<HTMLButtonElement>(
+    '[data-action="tree:expand-all"]',
+  )!;
+  expect(expandBtn.getAttribute("aria-disabled")).toBe("true");
+  expandBtn.click();
+  expect(expandAll).not.toHaveBeenCalled();
+
+  document
+    .querySelector<HTMLButtonElement>('[data-action="tree:collapse-all"]')!
+    .click();
+  expect(collapseAll).toHaveBeenCalledOnce();
+  expect(document.querySelector("[role=menu]")).toBeNull();
+});
