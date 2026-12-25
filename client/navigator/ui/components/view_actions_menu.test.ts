@@ -1,13 +1,26 @@
 // @vitest-environment happy-dom
+
+import type { Path } from "@silverbulletmd/silverbullet/lib/ref";
 import { createElement, render } from "preact";
 import { act } from "preact/test-utils";
-import type { Path } from "@silverbulletmd/silverbullet/lib/ref";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setLocale } from "../../../i18n/index.ts";
+import { moveDock } from "../../navigator.ts";
 import { ViewActionsMenu } from "./view_actions_menu.tsx";
+
+vi.mock("../../navigator.ts", () => ({
+  moveDock: vi.fn(async () => {}),
+}));
+
+beforeEach(() => {
+  setLocale("en");
+  vi.mocked(moveDock).mockClear();
+});
 
 afterEach(() => {
   document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
   document.body.replaceChildren();
+  setLocale("en");
 });
 
 const definition = {
@@ -58,4 +71,80 @@ test("unmounting closes an open ⋯ menu", () => {
   expect(document.querySelector("[role=menu]")).not.toBeNull();
   void act(() => render(null, host));
   expect(document.querySelector("[role=menu]")).toBeNull();
+});
+
+test("dock placement items appear in the ⋯ menu for multi-dock panels", () => {
+  const host = mount({
+    client: { navigate: vi.fn() },
+    dock: {
+      name: "std.spaceTree",
+      current: "lhs",
+      supported: ["lhs", "rhs", "bhs", "modal"],
+    },
+  });
+  host.querySelector<HTMLButtonElement>("button")!.click();
+  expect(items()).toEqual([
+    "Left sidebar",
+    "Right sidebar",
+    "Bottom panel",
+    "Modal window",
+  ]);
+  expect(document.querySelector(".sb-widget-menu-info")?.textContent).toBe(
+    "Placement",
+  );
+  expect(document.querySelector(".sb-widget-menu-separator")).toBeNull();
+  expect(
+    document
+      .querySelector('[data-action="dock:lhs"]')
+      ?.classList.contains("sb-dock-menu-current"),
+  ).toBe(true);
+
+  document
+    .querySelector<HTMLButtonElement>('[data-action="dock:lhs"]')!
+    .click();
+  expect(moveDock).not.toHaveBeenCalled();
+
+  host.querySelector<HTMLButtonElement>("button")!.click();
+  document
+    .querySelector<HTMLButtonElement>('[data-action="dock:rhs"]')!
+    .click();
+  expect(moveDock).toHaveBeenCalledWith("std.spaceTree", "rhs");
+  expect(document.querySelector("[role=menu]")).toBeNull();
+});
+
+test("single-dock panels omit the ⋯ menu unless another action is present", () => {
+  const host = mount({
+    client: { navigate: vi.fn() },
+    dock: {
+      name: "custom.view",
+      current: "rhs",
+      supported: ["rhs"],
+    },
+  });
+  expect(host.querySelector("button")).toBeNull();
+});
+
+test("copy action and dock placement are separated and localized in zh-CN", () => {
+  setLocale("zh-CN");
+  const copy = vi.fn(async () => {});
+  const host = mount({
+    client: { navigate: vi.fn() },
+    copy,
+    dock: {
+      name: "obsidian.inspector",
+      current: "rhs",
+      supported: ["lhs", "rhs", "bhs"],
+    },
+  });
+  host.querySelector<HTMLButtonElement>("button")!.click();
+  expect(document.querySelector(".sb-widget-menu-separator")).not.toBeNull();
+  expect(document.querySelector(".sb-widget-menu-info")?.textContent).toBe(
+    "停靠位置",
+  );
+  expect(items()).toEqual([
+    "复制为 Markdown",
+    "左侧边栏",
+    "右侧边栏",
+    "底部面板",
+  ]);
 });

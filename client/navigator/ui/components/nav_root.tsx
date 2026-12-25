@@ -64,7 +64,7 @@ import { resolvePrefix } from "../prefix.ts";
 import { markSlotReady, type NavActivation } from "../slots.ts";
 import { ContentNode, useRenderedValue } from "./content_view.tsx";
 import { CreateRow } from "./create_row.tsx";
-import { DockMenu } from "./dock_menu.tsx";
+import { DockMenu, dockIcon } from "./dock_menu.tsx";
 import { ListView } from "./list_view.tsx";
 import { LoadingIndicator } from "./loading_indicator.tsx";
 import { RowSummaryText } from "./row_summary.tsx";
@@ -470,13 +470,22 @@ export function NavRoot({
             }
           />
           {loading && <LoadingIndicator />}
-          {/* The same ⋯ menu page-docked views and `${…}` widgets have; only
-              for Copy here, so a row view's header stays filter, dock and × */}
+          {/* Docked panels put placement switching inside ⋯ so the panel icon
+              collapses the dock directly without a redundant × button. */}
           <ViewActionsMenu
             client={client}
             copy={hasContent && !fatalError ? content?.copy : undefined}
+            dock={
+              isDock && view
+                ? {
+                    name: view.name,
+                    current: slot,
+                    supported: view.meta.supportedDocks ?? [slot],
+                  }
+                : undefined
+            }
           />
-          {view && (
+          {!isDock && view && (
             <DockMenu
               name={view.name}
               current={slot}
@@ -485,12 +494,24 @@ export function NavRoot({
           )}
           <button
             type="button"
-            className="sb-nav-close"
-            title={t("common.close")}
-            aria-label={t("common.close")}
+            className={isDock ? "sb-nav-close sb-dock-button" : "sb-nav-close"}
+            title={
+              isDock
+                ? slot === "bhs"
+                  ? t("nav.collapsePanel")
+                  : t("nav.collapseSidebar")
+                : t("common.close")
+            }
+            aria-label={
+              isDock
+                ? slot === "bhs"
+                  ? t("nav.collapsePanel")
+                  : t("nav.collapseSidebar")
+                : t("common.close")
+            }
             onClick={() => void cmd.close()}
           >
-            <CloseIcon />
+            {isDock ? dockIcon(slot) : <CloseIcon />}
           </button>
         </div>
         {segments && !NativeBody && (

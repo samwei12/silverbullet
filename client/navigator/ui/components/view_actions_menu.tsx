@@ -5,26 +5,43 @@ import {
   moreIcon,
   widgetMenuItem,
 } from "../../../codemirror/widgets/widget_menu.ts";
-import { togglePopupMenu } from "../../../components/popup_menu.ts";
+import { iconElement } from "../../../components/chrome_icons.tsx";
+import {
+  type PopupEntry,
+  togglePopupMenu,
+} from "../../../components/popup_menu.ts";
 import { t, useLocale } from "../../../i18n/index.ts";
+import { moveDock } from "../../navigator.ts";
+import { dockIcon, dockLabel } from "./dock_menu.tsx";
+
+export type DockPlacementOptions = {
+  name: string;
+  current: string;
+  supported: string[];
+};
 
 /**
  * A docked view's ⋯ menu: the same button and popup as a `${…}` widget's, for
- * the actions beside the dock menu and ×. Absent when there are none.
+ * actions beside the dock toggle/close button. Dock placement options appear
+ * here for sidebars/bottom panels so their panel icon can collapse directly.
+ * Absent when there are no actions to offer.
  */
 export function ViewActionsMenu({
   client,
   definition,
   copy,
+  dock,
 }: {
   client: Pick<Client, "navigate">;
   definition?: Ref;
   copy?: () => Promise<void>;
+  dock?: DockPlacementOptions;
 }) {
   useLocale();
   const close = useRef<() => void>();
   useEffect(() => () => close.current?.(), []);
-  if (!definition && !copy) return null;
+  const hasDockMenu = !!dock && dock.supported.length > 1;
+  if (!definition && !copy && !hasDockMenu) return null;
   return (
     <div className="sb-dock-menu-anchor">
       <button
@@ -37,7 +54,7 @@ export function ViewActionsMenu({
         onClick={(e) => {
           e.stopPropagation();
           const button = e.currentTarget;
-          const entries = [
+          const entries: PopupEntry[] = [
             ...(definition
               ? [widgetMenuItem("definition", t("nav.goToDefinition"))]
               : []),
@@ -45,6 +62,24 @@ export function ViewActionsMenu({
               ? [widgetMenuItem("copy", t("common.copyAsMarkdown"))]
               : []),
           ];
+          if (hasDockMenu && dock) {
+            if (entries.length > 0) entries.push({ kind: "separator" });
+            entries.push({ kind: "info", text: t("nav.dockPlacement") });
+            for (const target of dock.supported) {
+              entries.push({
+                kind: "item",
+                id: `dock:${target}`,
+                label: dockLabel(target),
+                icon: iconElement(dockIcon(target)),
+                current: target === dock.current,
+                run: () => {
+                  if (target !== dock.current) {
+                    void moveDock(dock.name, target);
+                  }
+                },
+              });
+            }
+          }
           close.current = togglePopupMenu(button, entries, {
             onPick: (id) => {
               if (id === "definition" && definition) {
