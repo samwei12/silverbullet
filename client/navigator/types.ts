@@ -67,9 +67,56 @@ export type SourceCtx = {
   dropdown?: unknown;
 };
 
-export const WINDOW_DOCKS = ["lhs", "rhs", "bhs"] as const;
+export const WINDOW_DOCKS = [
+  "lhs",
+  "lhs-bottom",
+  "rhs",
+  "rhs-bottom",
+  "bhs",
+] as const;
+export type WindowDock = (typeof WINDOW_DOCKS)[number];
+export type DockSide = "lhs" | "rhs";
+export type SideDock = "lhs" | "lhs-bottom" | "rhs" | "rhs-bottom";
 export const PAGE_DOCKS = ["page-top", "page-bottom"] as const;
 export const ALL_DOCKS = [...WINDOW_DOCKS, "modal", ...PAGE_DOCKS] as const;
+
+export function normalizeDockAlias(dock: string): string {
+  if (dock === "lhs-top") return "lhs";
+  if (dock === "rhs-top") return "rhs";
+  return dock;
+}
+
+export function isSideDock(dock: string): dock is SideDock {
+  return (
+    dock === "lhs" ||
+    dock === "lhs-bottom" ||
+    dock === "rhs" ||
+    dock === "rhs-bottom"
+  );
+}
+
+export function dockSideOf(dock: string): DockSide | undefined {
+  if (dock === "lhs" || dock === "lhs-bottom") return "lhs";
+  if (dock === "rhs" || dock === "rhs-bottom") return "rhs";
+  return undefined;
+}
+
+export function isBottomSplitDock(dock: string): boolean {
+  return dock === "lhs-bottom" || dock === "rhs-bottom";
+}
+
+export function splitCompanionDock(dock: SideDock): SideDock {
+  switch (dock) {
+    case "lhs":
+      return "lhs-bottom";
+    case "lhs-bottom":
+      return "lhs";
+    case "rhs":
+      return "rhs-bottom";
+    case "rhs-bottom":
+      return "rhs";
+  }
+}
 
 export function isPageDock(dock: string): boolean {
   return (PAGE_DOCKS as readonly string[]).includes(dock);

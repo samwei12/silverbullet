@@ -1,10 +1,16 @@
 import { moveByRename } from "../../navigator/move_by_rename.ts";
 import {
+  applyLayout,
   defineView,
   focusPanel,
+  moveDock,
   openView,
   pickView,
+  restoreDocks,
+  selectTab,
+  toggleSide,
 } from "../../navigator/navigator.ts";
+import { toJS } from "../../navigator/view_spec.ts";
 import { newView } from "../../navigator/view_value.ts";
 import type { SysCallMapping } from "../system.ts";
 
@@ -47,6 +53,79 @@ export function navigatorSyscalls(): SysCallMapping {
         { type: "boolean", description: "Whether a panel was there to focus." },
       ],
       examples: [{ code: 'view.focus("rhs")' }],
+    },
+    "view.moveDock": {
+      callback: (_ctx, name: string, dock: string) => moveDock(name, dock),
+      description: "Moves a navigator view into another dock slot.",
+      parameters: [
+        { name: "name", type: "string", description: "View name." },
+        {
+          name: "dock",
+          type: "string",
+          description:
+            "Target dock: lhs, lhs-bottom, rhs, rhs-bottom, bhs, modal, page-top or page-bottom.",
+        },
+      ],
+    },
+    "view.selectTab": {
+      callback: (_ctx, slot: string, name: string) => selectTab(slot, name),
+      description: "Selects a tab inside a multi-tab dock slot.",
+      parameters: [
+        { name: "slot", type: "string", description: "Dock slot." },
+        { name: "name", type: "string", description: "View name." },
+      ],
+      returns: [{ type: "boolean", description: "Whether it switched." }],
+    },
+    "view.toggleSide": {
+      callback: (
+        _ctx,
+        side: string,
+        fallbackTop?: string,
+        fallbackBottom?: string,
+      ) => {
+        if (side !== "lhs" && side !== "rhs") {
+          throw new Error('view.toggleSide: side must be "lhs" or "rhs"');
+        }
+        return toggleSide(side, fallbackTop, fallbackBottom);
+      },
+      description:
+        "Collapses or restores both top and bottom panes of a sidebar column.",
+      parameters: [
+        { name: "side", type: "string", description: '"lhs" or "rhs".' },
+        {
+          name: "fallbackTop",
+          type: "string",
+          description: "View to open in top slot if no snapshot exists.",
+          optional: true,
+        },
+        {
+          name: "fallbackBottom",
+          type: "string",
+          description: "View to open in bottom slot if no snapshot exists.",
+          optional: true,
+        },
+      ],
+      returns: [
+        { type: "string", description: '"opened" or "closed".' },
+      ],
+    },
+    "view.restoreDocks": {
+      callback: () => restoreDocks(),
+      description: "Restores persisted window docks, tabs and split sizes.",
+    },
+    "view.applyLayout": {
+      callback: (_ctx, spec: any) => {
+        const plain = toJS(spec);
+        if (!plain || typeof plain !== "object") {
+          throw new Error("view.applyLayout: spec must be a table");
+        }
+        return applyLayout(plain);
+      },
+      description:
+        "Atomically applies a dock layout (slots with tabs, column widths, split heights).",
+      parameters: [
+        { name: "spec", type: "table", description: "Layout descriptor." },
+      ],
     },
     "view.moveByRename": {
       callback: (_ctx, obj: any, newName: string) => {

@@ -352,7 +352,7 @@ export const spaceTreeView: BuiltinView<TreeObj> = {
     title: "Space",
     label: "Open",
     dock: "lhs",
-    supportedDocks: ["lhs", "rhs", "bhs", "modal"],
+    supportedDocks: ["lhs", "lhs-bottom", "rhs", "rhs-bottom", "bhs", "modal"],
     mode: "tree",
     followEditor: true,
     hasCreate: true,

@@ -696,7 +696,7 @@ config.define("view.defaults", {
   additionalProperties = {
     type = "object",
     properties = {
-      dock = { type = "string", enum = {"modal", "lhs", "rhs", "bhs", "page-top", "page-bottom"} },
+      dock = { type = "string", enum = {"modal", "lhs", "lhs-bottom", "rhs", "rhs-bottom", "bhs", "page-top", "page-bottom"} },
       open = { type = "boolean" },
       collapsed = { type = "boolean" },
       width = { type = "number", minimum = 160, maximum = 600 },

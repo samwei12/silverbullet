@@ -78,7 +78,7 @@ const rejections: [string, string, string][] = [
   [
     "unknown dock",
     `name = "v", ${SOURCE}, ${ON_SELECT}, dock = "left"`,
-    "view.define: dock must be one of lhs, rhs, bhs, modal, page-top, page-bottom",
+    "view.define: dock must be one of lhs, lhs-bottom, rhs, rhs-bottom, bhs, modal, page-top, page-bottom",
   ],
   [
     "non-number priority",

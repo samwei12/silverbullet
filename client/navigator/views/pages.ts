@@ -246,7 +246,7 @@ export const pagePicker: BuiltinView<PageObj> = {
     title: "Pages",
     label: "Open",
     helpText: "Press Shift-Enter to create a new page with this exact name.",
-    supportedDocks: ["modal", "lhs", "rhs", "bhs"],
+    supportedDocks: ["modal", "lhs", "lhs-bottom", "rhs", "rhs-bottom", "bhs"],
     hasCreate: true,
     createIcon: "file-text",
     refreshOn: expandRefreshTriggers(["index"]),

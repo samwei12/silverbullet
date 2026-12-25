@@ -54,11 +54,11 @@
 }
 
 // Keep the drag handle beside classic scrollbars, not on top of them.
-.sb-nav-root-lhs.sb-nav-resizable .sb-nav-body {
+:is(.sb-nav-root-lhs, .sb-nav-root-lhs-bottom).sb-nav-resizable .sb-nav-body {
   margin-right: 6px;
 }
 
-.sb-nav-root-rhs.sb-nav-resizable .sb-nav-body {
+:is(.sb-nav-root-rhs, .sb-nav-root-rhs-bottom).sb-nav-resizable .sb-nav-body {
   margin-left: 6px;
 }
 
@@ -555,9 +555,47 @@
 }
 
 .sb-nav-root-lhs,
+.sb-nav-root-lhs-bottom,
 .sb-nav-root-rhs,
+.sb-nav-root-rhs-bottom,
 .sb-nav-root-bhs {
   background: var(--panel-background-color);
+}
+
+.sb-nav-column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--panel-background-color);
+}
+
+.sb-nav-column-lhs {
+  border-right: 1px solid var(--ui-surface-border-color);
+}
+
+.sb-nav-column-rhs {
+  border-left: 1px solid var(--ui-surface-border-color);
+}
+
+.sb-nav-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+
+  > .sb-nav-root {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+  }
+}
+
+.sb-nav-pane-bottom {
+  min-height: 120px;
+  max-height: calc(100% - 120px);
 }
 
 .sb-nav-input:focus-visible {
@@ -568,19 +606,23 @@
   background: var(--ui-accent-muted-soft-color);
 }
 
-// The sidebars: the dock and close buttons act on the whole sidebar, so they
-// sit on the top row with the view switcher, and the filter gets a line of
-// its own: a rounded field
+// The sidebars (top and bottom split panes): the dock and close buttons act on
+// the panel, so they sit on the top row with the title/tabs/view switcher.
 .sb-nav-root-lhs,
-.sb-nav-root-rhs {
+.sb-nav-root-lhs-bottom,
+.sb-nav-root-rhs,
+.sb-nav-root-rhs-bottom,
+.sb-nav-root-side {
+  --sb-nav-row-height: 30px;
+
   .sb-nav-header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas: "segments dock close" "filter filter filter";
     align-items: center;
-    gap: 8px 2px;
-    padding: 10px 10px 6px;
-    font-size: 14px;
+    gap: 6px 2px;
+    padding: 8px 8px 6px;
+    font-size: 13.5px;
 
     > :not(.sb-nav-header-row):not(.sb-nav-segment-row) {
       grid-column: 1 / -1;
@@ -594,7 +636,78 @@
   .sb-nav-title {
     grid-area: segments;
     font-size: 13px;
-    font-weight: 650;
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sb-dock-tabs {
+    grid-area: segments;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sb-dock-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sb-dock-tab {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: var(--subtle-color);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.25;
+    padding: 3px 7px;
+    border-radius: var(--ui-radius-sm);
+    white-space: nowrap;
+    cursor: grab;
+    user-select: none;
+    transition: background-color 120ms ease, color 120ms ease;
+
+    &:hover {
+      background: var(--ui-surface-hover-background-color);
+      color: var(--root-color);
+    }
+
+    &.is-active {
+      background: var(--root-background-color);
+      color: var(--root-color);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px var(--ui-surface-border-color);
+    }
+  }
+
+  .sb-dock-draggable {
+    cursor: grab;
+    user-select: none;
+  }
+
+  .sb-dock-drag-handle {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 12px;
+    height: 20px;
+    color: var(--subtle-color);
+    opacity: 0.55;
+    cursor: grab;
+    user-select: none;
+    border-radius: 3px;
+
+    &:hover {
+      opacity: 1;
+      color: var(--ui-accent-color);
+      background: var(--ui-surface-hover-background-color);
+    }
   }
 
   // With a view switcher on the top row, the title would only repeat it
@@ -602,9 +715,29 @@
     display: none;
   }
 
+  // When a multi-tab panel also carries a segment row, place segments below tabs.
+  &.sb-nav-has-tabs .sb-nav-header:has(.sb-nav-segment-row) {
+    grid-template-areas:
+      "segments dock close"
+      "subseg subseg subseg"
+      "filter filter filter";
+
+    .sb-dock-tabs {
+      grid-area: segments;
+    }
+
+    .sb-nav-segment-row {
+      grid-area: subseg;
+    }
+  }
+
+  .sb-nav-row {
+    font-size: 13.5px;
+  }
+
   .sb-nav-input {
     grid-area: filter;
-    padding: 5px 10px;
+    padding: 4px 9px;
     border-radius: var(--ui-radius-md);
     background: var(--root-background-color);
     box-shadow: inset 0 0 0 1px var(--ui-surface-border-color);
@@ -633,6 +766,9 @@
 
   .sb-nav-segment-row {
     grid-area: segments;
+    display: flex;
+    align-items: center;
+    gap: 2px;
     padding: 0;
     min-width: 0;
 
@@ -645,6 +781,8 @@
       flex-shrink: 0;
       gap: 3px;
       padding: 3px 6px;
+      font-size: 12px;
+      white-space: nowrap;
     }
   }
 
@@ -661,6 +799,89 @@
     -webkit-mask-image: none;
     mask-image: none;
   }
+}
+
+.sb-nav-root-bhs {
+  .sb-dock-tabs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sb-dock-tab {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: var(--subtle-color);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: var(--ui-radius-sm);
+    white-space: nowrap;
+    cursor: grab;
+    user-select: none;
+
+    &.is-active {
+      background: var(--root-background-color);
+      color: var(--root-color);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px var(--ui-surface-border-color);
+    }
+  }
+
+  .sb-dock-draggable {
+    cursor: grab;
+    user-select: none;
+  }
+}
+
+body.sb-dock-dragging {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+.sb-dock-drag-ghost {
+  position: fixed;
+  z-index: 220;
+  pointer-events: none;
+  padding: 4px 10px;
+  border-radius: var(--ui-radius-md);
+  background: var(--modal-background-color);
+  border: 1px solid var(--ui-accent-color);
+  color: var(--root-color);
+  font-family: var(--ui-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  white-space: nowrap;
+}
+
+.sb-dock-drop-indicator {
+  position: fixed;
+  z-index: 210;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 2px dashed var(--ui-accent-color);
+  border-radius: var(--ui-radius-md);
+  background: color-mix(in srgb, var(--ui-accent-color) 12%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-dock-drop-label {
+  padding: 3px 10px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-accent-color);
+  color: var(--ui-accent-contrast-color);
+  font-family: var(--ui-font);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 // Pickers and Search as a modal: a search field with a quiet label, a

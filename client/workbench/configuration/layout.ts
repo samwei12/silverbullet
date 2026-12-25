@@ -6,7 +6,13 @@ import type { ConfigurationModel } from "./configuration_model.ts";
 
 export const LAYOUT_PATH = "view.defaults";
 
-const SLOT_LABELS = { lhs: "Left", rhs: "Right", bhs: "Bottom" } as const;
+const SLOT_LABELS = {
+  lhs: "Left",
+  "lhs-bottom": "Left bottom",
+  rhs: "Right",
+  "rhs-bottom": "Right bottom",
+  bhs: "Bottom",
+} as const;
 
 export type SlotSummary = {
   slot: (typeof WINDOW_DOCKS)[number];

@@ -29,7 +29,7 @@ export const workbenchView: BuiltinView = {
     title: "Workbench",
     noFilter: true,
     dock: "bhs",
-    supportedDocks: ["bhs", "rhs", "lhs", "modal"],
+    supportedDocks: ["bhs", "rhs", "rhs-bottom", "lhs", "lhs-bottom", "modal"],
     hasRowIcon: false,
   }),
   segments: WORKBENCH_TABS.map((label, i) => ({ label, default: i === 0 })),
