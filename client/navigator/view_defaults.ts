@@ -7,7 +7,7 @@
  */
 
 import { MAX_DOCK_WIDTH, MIN_DOCK_SIZE } from "../../plug-api/ui/dock_size.ts";
-import { ALL_DOCKS, WINDOW_DOCKS } from "./types.ts";
+import { ALL_DOCKS, normalizeDockAlias, WINDOW_DOCKS } from "./types.ts";
 
 export type ViewDefaults = {
   dock?: string;
@@ -34,11 +34,13 @@ export function normalizeViewDefaults(raw: unknown): ViewDefaultsTable {
     const entry: ViewDefaults = {};
     const { dock, open, collapsed, width, height } = value;
     if (dock !== undefined) {
+      const normalized =
+        typeof dock === "string" ? normalizeDockAlias(dock) : dock;
       if (
-        typeof dock === "string" &&
-        (ALL_DOCKS as readonly string[]).includes(dock)
+        typeof normalized === "string" &&
+        (ALL_DOCKS as readonly string[]).includes(normalized)
       ) {
-        entry.dock = dock;
+        entry.dock = normalized;
       } else {
         console.warn(`view.defaults: ignoring dock for "${name}": ${dock}`);
       }

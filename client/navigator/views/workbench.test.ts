@@ -21,7 +21,9 @@ test("the Workbench can dock at the bottom, either side, or open as a modal", ()
   expect(workbenchView.meta.supportedDocks).toEqual([
     "bhs",
     "rhs",
+    "rhs-bottom",
     "lhs",
+    "lhs-bottom",
     "modal",
   ]);
 });

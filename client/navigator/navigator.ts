@@ -5,7 +5,11 @@ import { isNarrowScreen } from "../lib/mobile.ts";
 import { LuaTable } from "../space_lua/runtime.ts";
 import { createDockState } from "./dock_state.ts";
 import { commandDefinition } from "./lua_views.ts";
-import { createPanelLifecycle, type HideOpts } from "./panel_lifecycle.ts";
+import {
+  type ApplyLayoutSpec,
+  createPanelLifecycle,
+  type HideOpts,
+} from "./panel_lifecycle.ts";
 import {
   allViewNames,
   openOnStartViews,
@@ -14,7 +18,12 @@ import {
   selectInFlight,
   unregister,
 } from "./registry.ts";
-import { isPageDock, isWindowDock } from "./types.ts";
+import {
+  type DockSide,
+  isPageDock,
+  isWindowDock,
+  normalizeDockAlias,
+} from "./types.ts";
 import { requestNativeFocus } from "./ui/native_views.ts";
 import { focusedSlot } from "./ui/slots.ts";
 import {
@@ -264,10 +273,15 @@ export async function toggleMobileDock(
   });
 }
 
-export async function moveDock(name: string, dock: string): Promise<void> {
+export async function moveDock(name: string, rawDock: string): Promise<void> {
+  const dock = normalizeDockAlias(rawDock);
   const meta = resolveMeta(name);
   if (!meta) return;
-  const before = await dockState.resolveDock(name, meta);
+  const before = normalizeDockAlias(await dockState.resolveDock(name, meta));
+  if (isWindowDock(dock) && before !== "modal" && !isPageDock(before)) {
+    await lifecycle.dockView(name, dock, { focus: false });
+    return;
+  }
   await dockState.setDock(name, dock);
   if (isWindowDock(before) || before === "modal") await lifecycle.hide(before);
   if (isPageDock(before) || isPageDock(dock)) {
@@ -275,6 +289,47 @@ export async function moveDock(name: string, dock: string): Promise<void> {
     refreshPageSlots();
   }
   if (!isPageDock(dock)) await open(name);
+}
+
+export function selectTab(slot: string, name: string): Promise<boolean> {
+  return lifecycle.selectTab(slot, name);
+}
+
+export function closeSlot(
+  slot: string,
+  expectedToken?: number,
+  opts?: HideOpts,
+): Promise<void> {
+  return lifecycle.closeSlot(slot, expectedToken, opts);
+}
+
+export function resizeColumn(
+  side: DockSide,
+  width: number,
+  commit?: boolean,
+): Promise<void> {
+  return lifecycle.resizeColumn(side, width, commit);
+}
+
+export function resizeSplit(
+  side: DockSide,
+  bottomHeight: number,
+  containerHeight: number,
+  commit?: boolean,
+): Promise<void> {
+  return lifecycle.resizeSplit(side, bottomHeight, containerHeight, commit);
+}
+
+export function toggleSide(
+  side: DockSide,
+  fallbackTopView?: string,
+  fallbackBottomView?: string,
+): Promise<"opened" | "closed"> {
+  return lifecycle.toggleSide(side, fallbackTopView, fallbackBottomView);
+}
+
+export function applyLayout(spec: ApplyLayoutSpec): Promise<void> {
+  return lifecycle.applyLayout(spec);
 }
 
 /**

@@ -20,7 +20,9 @@ test("layoutSummary describes each window slot", () => {
     ),
   ).toEqual([
     { slot: "lhs", label: "Left", text: "Space Tree (280px)" },
+    { slot: "lhs-bottom", label: "Left bottom", text: "—" },
     { slot: "rhs", label: "Right", text: "—" },
+    { slot: "rhs-bottom", label: "Right bottom", text: "—" },
     { slot: "bhs", label: "Bottom", text: "—" },
   ]);
 });
@@ -34,7 +36,9 @@ test("layoutSummary ignores page docks and uses the view's own dock when unset",
     ),
   ).toEqual([
     { slot: "lhs", label: "Left", text: "—" },
+    { slot: "lhs-bottom", label: "Left bottom", text: "—" },
     { slot: "rhs", label: "Right", text: "r" },
+    { slot: "rhs-bottom", label: "Right bottom", text: "—" },
     { slot: "bhs", label: "Bottom", text: "—" },
   ]);
 });

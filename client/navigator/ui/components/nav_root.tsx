@@ -1,4 +1,5 @@
 import { maximumDocumentSize } from "@silverbulletmd/silverbullet/constants";
+import { editor } from "@silverbulletmd/silverbullet/syscalls";
 import {
   useCallback,
   useEffect,
@@ -40,9 +41,12 @@ import {
   useLocale,
 } from "../../../i18n/index.ts";
 import { shouldFocusModalFilter } from "../../../lib/mobile.ts";
-import { resize } from "../../navigator.ts";
+import { closeSlot, resize, selectTab } from "../../navigator.ts";
+import { resolveMeta } from "../../registry.ts";
 import { inferColumns } from "../../table_model.ts";
+import { dockSideOf, isSideDock } from "../../types.ts";
 import { createCommands } from "../commands.ts";
+import { useSlotTabs } from "../dock_layout_store.ts";
 import { engineFor } from "../engine.ts";
 import { fileDragData } from "../file_drag_export.ts";
 import {
@@ -65,6 +69,7 @@ import { resolvePrefix } from "../prefix.ts";
 import { markSlotReady, type NavActivation } from "../slots.ts";
 import { ContentNode, useRenderedValue } from "./content_view.tsx";
 import { CreateRow } from "./create_row.tsx";
+import { startDockPointerDrag } from "./dock_drag.tsx";
 import { DockMenu, dockIcon } from "./dock_menu.tsx";
 import { ListView } from "./list_view.tsx";
 import { LoadingIndicator } from "./loading_indicator.tsx";
@@ -83,15 +88,19 @@ export function NavRoot({
   client,
   activation,
   mode,
+  hideOuterResizer = false,
 }: {
   slot: string;
   client: Client;
   activation: NavActivation;
   /** The flex mode for a dock; the modal sizes to its own content. */
   mode?: number | string;
+  /** True when mounted inside `<NavigatorColumn>`, which owns the horizontal resizer. */
+  hideOuterResizer?: boolean;
 }) {
   useLocale();
   const engine = engineFor(slot);
+  const slotTabs = useSlotTabs(slot);
   const { pending, visible: loading } = useLoading(engine.loading);
   const [view, setView] = useState<ActiveView | undefined>(undefined);
   const [bootError, setBootError] = useState<string | undefined>(undefined);
@@ -403,11 +412,34 @@ export function NavRoot({
   // A drawer has no draggable edge, so it needs no room reserved beside its
   // scrollbar either -- the class that reserves it goes with the handle.
   const showResizer = isDock && !mobile;
+  const side = dockSideOf(slot);
+  const isSide = isSideDock(slot);
+  const activeTabs = isDock && slotTabs.length > 1 ? slotTabs : [];
+  const hasTabs = activeTabs.length > 1;
+  const gripIcon = (
+    <svg
+      viewBox="0 0 12 16"
+      width="10"
+      height="14"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <circle cx="3.5" cy="4" r="1.2" />
+      <circle cx="8.5" cy="4" r="1.2" />
+      <circle cx="3.5" cy="8" r="1.2" />
+      <circle cx="8.5" cy="8" r="1.2" />
+      <circle cx="3.5" cy="12" r="1.2" />
+      <circle cx="8.5" cy="12" r="1.2" />
+    </svg>
+  );
 
   return (
     <div
       className={
         `sb-nav-root sb-nav-root-${slot}` +
+        (isSide ? " sb-nav-root-side" : "") +
+        (side ? ` sb-nav-root-side-${side}` : "") +
+        (hasTabs ? " sb-nav-has-tabs" : "") +
         (hasContent ? " sb-nav-root-content" : "") +
         (view?.meta.tallRows ? " sb-nav-root-tall" : "") +
         (NativeBody ? " sb-nav-root-native" : "") +
@@ -431,7 +463,7 @@ export function NavRoot({
         const target = e.target as HTMLElement;
         if (
           target.closest(
-            "input, select, [draggable='true'], .sb-table-scroll, .sb-nav-native",
+            "input, select, [draggable='true'], [data-dock-drag-view], .sb-dock-tab, .sb-table-scroll, .sb-nav-native",
           )
         )
           return;
@@ -446,7 +478,72 @@ export function NavRoot({
     >
       <div className={`sb-nav-header${noFilter ? " sb-nav-no-filter" : ""}`}>
         <div className="sb-nav-header-row">
-          {view && <label className="sb-nav-title">{displayTitle}</label>}
+          {view && hasTabs ? (
+            <div
+              className="sb-dock-tabs"
+              role="tablist"
+              aria-label={t("nav.tabsLabel")}
+            >
+              {activeTabs.map((tabName) => {
+                const tabMeta = resolveMeta(tabName);
+                const tabTitle = tabMeta
+                  ? tabMeta.label
+                    ? tViewLabel(tabName, tabMeta.label)
+                    : tViewTitle(tabName, tabMeta.title)
+                  : tabName;
+                const isActive = tabName === view.name;
+                return (
+                  <button
+                    key={tabName}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={
+                      isActive ? "sb-dock-tab is-active" : "sb-dock-tab"
+                    }
+                    title={`${tabTitle} — ${t("nav.dragPanelHint")}`}
+                    data-dock-drag-view={tabName}
+                    data-dock-drag-slot={slot}
+                    onPointerDown={(e) =>
+                      startDockPointerDrag(e, {
+                        view: tabName,
+                        fromSlot: slot,
+                        label: tabTitle,
+                        onClick: () => {
+                          if (!isActive) void selectTab(slot, tabName);
+                        },
+                      })
+                    }
+                  >
+                    {tabTitle}
+                  </button>
+                );
+              })}
+            </div>
+          ) : view ? (
+            <label
+              className={
+                isDock && !mobile
+                  ? "sb-nav-title sb-dock-draggable"
+                  : "sb-nav-title"
+              }
+              title={isDock && !mobile ? t("nav.dragPanelHint") : undefined}
+              data-dock-drag-view={isDock && !mobile ? view.name : undefined}
+              data-dock-drag-slot={isDock && !mobile ? slot : undefined}
+              onPointerDown={
+                isDock && !mobile
+                  ? (e) =>
+                      startDockPointerDrag(e, {
+                        view: view.name,
+                        fromSlot: slot,
+                        label: displayTitle,
+                      })
+                  : undefined
+              }
+            >
+              {displayTitle}
+            </label>
+          ) : null}
           {/* A native view's segments are tabs that swap its whole body, so
               they sit with the title rather than under a filter */}
           {NativeBody && segments && (
@@ -558,7 +655,15 @@ export function NavRoot({
                   : t("nav.collapseSidebar")
                 : t("common.close")
             }
-            onClick={() => void cmd.close()}
+            onClick={() => {
+              if (isDock) {
+                void closeSlot(slot, handledToken.current).then(() =>
+                  editor.focus(),
+                );
+              } else {
+                void cmd.close();
+              }
+            }}
           >
             {isDock ? dockIcon(slot) : <CloseIcon />}
           </button>
@@ -571,6 +676,24 @@ export function NavRoot({
                 : "sb-nav-segment-row"
             }
           >
+            {isDock && !mobile && !hasTabs && view && (
+              <span
+                className="sb-dock-drag-handle"
+                role="presentation"
+                title={t("nav.dragPanelHint")}
+                data-dock-drag-view={view.name}
+                data-dock-drag-slot={slot}
+                onPointerDown={(e) =>
+                  startDockPointerDrag(e, {
+                    view: view.name,
+                    fromSlot: slot,
+                    label: displayTitle,
+                  })
+                }
+              >
+                {gripIcon}
+              </span>
+            )}
             <SegmentedControl
               items={segments.map((s, i) => {
                 const segLabel = tViewSegment(viewName, s.label);
@@ -841,11 +964,11 @@ export function NavRoot({
       </div>
       {/* A drawer is the full width of the screen: there is no edge to drag,
           and the handle would only sit over the first column of every row. */}
-      {showResizer && (
+      {showResizer && !hideOuterResizer && (
         <ResizeHandle
           className={`sb-resizer-${slot}`}
           axis={slot === "bhs" ? "y" : "x"}
-          direction={slot === "lhs" ? 1 : -1}
+          direction={slot === "lhs" || slot === "lhs-bottom" ? 1 : -1}
           size={(handle) => {
             const rect = handle.parentElement?.getBoundingClientRect();
             return (

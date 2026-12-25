@@ -58,8 +58,14 @@ import { installKeyboardViewport } from "./lib/keyboard_viewport.ts";
 import { markupButtons, markupSurfaces } from "./lib/markup_buttons.ts";
 import { toggleMobileDock } from "./navigator/navigator.ts";
 import { resolveMeta } from "./navigator/registry.ts";
+import { DockDragOverlay } from "./navigator/ui/components/dock_drag.tsx";
 import { LazyRevisionPreviewModal } from "./navigator/ui/components/lazy_revision_preview.tsx";
-import { NavigatorDock, NavigatorModal } from "./navigator/ui/panels.tsx";
+import { useColumnWidth } from "./navigator/ui/dock_layout_store.ts";
+import {
+  NavigatorColumn,
+  NavigatorDock,
+  NavigatorModal,
+} from "./navigator/ui/panels.tsx";
 import {
   useNavigatorDockTarget,
   useNavigatorSlot,
@@ -447,21 +453,29 @@ export class MainUI {
 
     const navSlots = {
       lhs: useNavigatorSlot("lhs"),
+      lhsBottom: useNavigatorSlot("lhs-bottom"),
       rhs: useNavigatorSlot("rhs"),
+      rhsBottom: useNavigatorSlot("rhs-bottom"),
       bhs: useNavigatorSlot("bhs"),
       modal: useNavigatorSlot("modal"),
     };
+    const lhsColWidth = useColumnWidth("lhs");
+    const rhsColWidth = useColumnWidth("rhs");
     const leftDockTarget = useNavigatorDockTarget("lhs");
     const rightDockTarget = useNavigatorDockTarget("rhs");
     const mobileDockButton = (slot: "lhs" | "rhs", name?: string) => {
       if (!name) return undefined;
       const meta = resolveMeta(name);
       if (!meta) return undefined;
+      const isExpanded =
+        slot === "lhs"
+          ? !!(navSlots.lhs || navSlots.lhsBottom)
+          : !!(navSlots.rhs || navSlots.rhsBottom);
       return {
         label: meta.label
           ? tViewLabel(name, meta.label)
           : tViewTitle(name, meta.title ?? name),
-        expanded: !!navSlots[slot],
+        expanded: isExpanded,
         onClick: () => void toggleMobileDock(slot, name),
       };
     };
@@ -493,8 +507,16 @@ export class MainUI {
     // A navigator dock reserves top-bar space the same way a plug's own
     // sidebar panel does, falling back to that panel's mode when no dock is
     // open so nothing changes for a plug that has one.
-    const sidebarSpacer = (slot: "lhs" | "rhs") => {
-      const mode = navSlots[slot]?.mode ?? viewState.panels[slot].mode;
+    const sidebarSpacer = (side: "lhs" | "rhs") => {
+      const top = side === "lhs" ? navSlots.lhs : navSlots.rhs;
+      const bottom = side === "lhs" ? navSlots.lhsBottom : navSlots.rhsBottom;
+      const colWidth = side === "lhs" ? lhsColWidth : rhsColWidth;
+      const hasNav = !!(top || bottom);
+      const mode = hasNav
+        ? colWidth
+          ? `0 0 ${colWidth}px`
+          : (top?.mode ?? bottom?.mode)
+        : viewState.panels[side].mode;
       if (!mode) {
         return false;
       }
@@ -504,14 +526,15 @@ export class MainUI {
       // alignment this spacer exists for.
       return (
         <div
-          className={navSlots[slot] ? "sb-nav-spacer" : "panel"}
+          className={hasNav ? "sb-nav-spacer" : "panel"}
           style={{ flex: mode }}
         />
       );
     };
-    const navDockSignature = (["lhs", "rhs"] as const)
-      .map((slot) => `${slot}:${navSlots[slot]?.mode ?? ""}`)
-      .join(",");
+    const navDockSignature = [
+      `lhs:${navSlots.lhs?.mode ?? ""}:${navSlots.lhsBottom?.mode ?? ""}:${lhsColWidth ?? ""}`,
+      `rhs:${navSlots.rhs?.mode ?? ""}:${navSlots.rhsBottom?.mode ?? ""}:${rhsColWidth ?? ""}`,
+    ].join(",");
 
     useEffect(() => {
       // Need to dispatch a resize event so that the top_bar can pick it up
@@ -799,7 +822,12 @@ export class MainUI {
           />
         )}
         <div id="sb-main">
-          <NavigatorDock slot="lhs" state={navSlots.lhs} client={client} />
+          <NavigatorColumn
+            side="lhs"
+            topState={navSlots.lhs}
+            bottomState={navSlots.lhsBottom}
+            client={client}
+          />
           {viewState.panels.lhs.mode !== undefined && (
             <Panel config={viewState.panels.lhs} editor={client} slot="lhs" />
           )}
@@ -807,9 +835,15 @@ export class MainUI {
           {viewState.panels.rhs.mode !== undefined && (
             <Panel config={viewState.panels.rhs} editor={client} slot="rhs" />
           )}
-          <NavigatorDock slot="rhs" state={navSlots.rhs} client={client} />
+          <NavigatorColumn
+            side="rhs"
+            topState={navSlots.rhs}
+            bottomState={navSlots.rhsBottom}
+            client={client}
+          />
         </div>
         <NavigatorModal state={navSlots.modal} client={client} />
+        <DockDragOverlay />
         <LazyRevisionPreviewModal />
         <CaptureController
           client={client}

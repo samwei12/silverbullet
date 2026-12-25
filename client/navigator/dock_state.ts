@@ -7,6 +7,7 @@
  * level rather than erroring (see spec §7).
  */
 
+import { normalizeDockAlias } from "./types.ts";
 import type { ViewDefaults } from "./view_defaults.ts";
 
 const NAMESPACE = "navigator";
@@ -33,8 +34,12 @@ export function createDockState(deps: DockStateDeps) {
 
   function supported(meta: DockMeta, dock: unknown): dock is string {
     if (typeof dock !== "string") return false;
-    const docks = meta.supportedDocks ?? [meta.dock];
-    return docks.includes(dock);
+    const normalized = normalizeDockAlias(dock);
+    const docks = (meta.supportedDocks ?? [meta.dock]).map(normalizeDockAlias);
+    if (docks.includes(normalized)) return true;
+    if (normalized === "lhs-bottom" && docks.includes("lhs")) return true;
+    if (normalized === "rhs-bottom" && docks.includes("rhs")) return true;
+    return false;
   }
 
   function configured(name: string): ViewDefaults {
@@ -43,14 +48,16 @@ export function createDockState(deps: DockStateDeps) {
 
   async function resolveDock(name: string, meta: DockMeta): Promise<string> {
     const saved = await deps.store.get(dockKey(name));
-    if (supported(meta, saved)) return saved;
+    if (supported(meta, saved)) return normalizeDockAlias(saved);
     const configuredDock = configured(name).dock;
-    if (supported(meta, configuredDock)) return configuredDock;
-    return meta.dock;
+    if (supported(meta, configuredDock)) {
+      return normalizeDockAlias(configuredDock);
+    }
+    return normalizeDockAlias(meta.dock);
   }
 
   async function setDock(name: string, dock: string): Promise<void> {
-    await deps.store.set(dockKey(name), dock);
+    await deps.store.set(dockKey(name), normalizeDockAlias(dock));
   }
 
   async function isOpen(name: string, meta: DockMeta): Promise<boolean> {

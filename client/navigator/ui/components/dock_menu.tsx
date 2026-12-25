@@ -12,7 +12,9 @@ const DOCK_KEYS = {
   "page-top": "nav.dock.page-top",
   "page-bottom": "nav.dock.page-bottom",
   lhs: "nav.dock.lhs",
+  "lhs-bottom": "nav.dock.lhs-bottom",
   rhs: "nav.dock.rhs",
+  "rhs-bottom": "nav.dock.rhs-bottom",
   bhs: "nav.dock.bhs",
   modal: "nav.dock.modal",
 } as const;
@@ -33,7 +35,9 @@ export function dockIcon(dock: string) {
     "page-top": <rect x="5" y="3" width="6" height="2.5" rx="0.5" />,
     "page-bottom": <rect x="5" y="10.5" width="6" height="2.5" rx="0.5" />,
     lhs: <rect x="3.5" y="4.5" width="3" height="7" rx="0.5" />,
+    "lhs-bottom": <rect x="3.5" y="8.5" width="3" height="3.2" rx="0.5" />,
     rhs: <rect x="9.5" y="4.5" width="3" height="7" rx="0.5" />,
+    "rhs-bottom": <rect x="9.5" y="8.5" width="3" height="3.2" rx="0.5" />,
     bhs: <rect x="3.5" y="9" width="9" height="2.5" rx="0.5" />,
     modal: <rect x="4.5" y="5" width="7" height="4.5" rx="0.5" />,
   };

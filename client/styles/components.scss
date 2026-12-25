@@ -485,6 +485,35 @@ textarea.sb-input {
   height: 2px;
 }
 
+.sb-resizer-split {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  flex: 0 0 6px;
+  width: 100%;
+  height: 6px;
+  cursor: row-resize;
+  z-index: 2;
+  background: transparent;
+}
+
+.sb-resizer-split::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  height: 1px;
+  background-color: var(--ui-surface-border-color);
+  transition: background-color 120ms ease-out, height 120ms ease-out;
+}
+
+.sb-resizer-split:hover::after,
+body.sb-resizing-y .sb-resizer-split:active::after {
+  height: 2px;
+  background-color: var(--ui-accent-color);
+}
+
 body.sb-resizing {
   cursor: col-resize;
   user-select: none;

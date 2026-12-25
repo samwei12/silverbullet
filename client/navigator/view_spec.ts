@@ -12,6 +12,7 @@ import {
   ALL_DOCKS,
   type DropdownMeta,
   isWindowDock,
+  normalizeDockAlias,
   type SegmentMeta,
   TABLE_COLUMN_TYPES,
   type TableColumn,
@@ -409,8 +410,9 @@ function contentFn(spec: ViewSpec, caller: string): unknown {
 }
 
 function dockSlot(spec: ViewSpec): string {
-  const dock = field(spec, "dock");
-  if (dock === undefined || dock === null) return "modal";
+  const raw = field(spec, "dock");
+  if (raw === undefined || raw === null) return "modal";
+  const dock = typeof raw === "string" ? normalizeDockAlias(raw) : raw;
   if (!(ALL_DOCKS as readonly string[]).includes(dock)) {
     throw new Error(`view.define: dock must be one of ${ALL_DOCKS.join(", ")}`);
   }
@@ -421,7 +423,10 @@ function supportedDocks(spec: ViewSpec): string[] {
   const dock = dockSlot(spec);
   const listed = field(spec, "supportedDocks");
   if (listed === undefined || listed === null) return [dock];
-  const docks = sequence(listed).map((entry) => toJS(entry));
+  const docks = sequence(listed).map((entry) => {
+    const val = toJS(entry);
+    return typeof val === "string" ? normalizeDockAlias(val) : val;
+  });
   for (const entry of docks) {
     if (!(ALL_DOCKS as readonly string[]).includes(entry)) {
       throw new Error(
@@ -724,10 +729,11 @@ export function validateDefineSpec(spec: ViewSpec, requireSelection = true) {
   ) {
     throw new Error("view.define: key/mac require command");
   }
-  const dock = field(spec, "dock");
+  const rawDock = field(spec, "dock");
+  const dock = typeof rawDock === "string" ? normalizeDockAlias(rawDock) : rawDock;
   if (field(spec, "openOnStart") === true && !isWindowDock(dock)) {
     throw new Error(
-      'view.define: openOnStart requires dock "lhs", "rhs" or "bhs"',
+      'view.define: openOnStart requires dock "lhs", "lhs-bottom", "rhs", "rhs-bottom" or "bhs"',
     );
   }
   validateViewSpec(spec, "view.define");

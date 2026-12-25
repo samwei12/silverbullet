@@ -3,13 +3,17 @@
  * saved sizes (`panel_lifecycle.ts`) and configured ones (`view_defaults.ts`).
  */
 
-export type DockSlot = "lhs" | "rhs" | "bhs";
+export type DockSlot = "lhs" | "lhs-bottom" | "rhs" | "rhs-bottom" | "bhs";
 
 export const MIN_DOCK_SIZE = 160;
 /** Side docks: wider than this crowds the editor whatever the window size. */
 export const MAX_DOCK_WIDTH = 600;
 /** The bottom dock always leaves this much of the window for the top bar and editor. */
 export const EDITOR_RESERVE_PX = 200;
+/** Minimum height of each pane when a sidebar column is split vertically. */
+export const MIN_SPLIT_PANE_HEIGHT = 120;
+/** Default bottom pane height when a sidebar column is split vertically. */
+export const DEFAULT_SPLIT_BOTTOM_HEIGHT = 256;
 
 /** The tallest the bottom dock may be in a window `viewportHeight` tall. */
 export function maxDockHeight(
@@ -26,6 +30,18 @@ export function clampDockSize(
 ): number {
   const max = slot === "bhs" ? maxDockHeight(viewportHeight) : MAX_DOCK_WIDTH;
   return Math.min(max, Math.max(MIN_DOCK_SIZE, size));
+}
+
+/** Clamps a split sidebar's bottom pane height so both top and bottom remain usable. */
+export function clampSplitHeight(
+  height: number,
+  containerHeight: number,
+): number {
+  const max = Math.max(
+    MIN_SPLIT_PANE_HEIGHT,
+    containerHeight - MIN_SPLIT_PANE_HEIGHT,
+  );
+  return Math.round(Math.min(max, Math.max(MIN_SPLIT_PANE_HEIGHT, height)));
 }
 
 /**
