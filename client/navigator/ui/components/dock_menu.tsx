@@ -17,12 +17,12 @@ const DOCK_KEYS = {
   modal: "nav.dock.modal",
 } as const;
 
-function dockLabel(dock: string): string {
+export function dockLabel(dock: string): string {
   const key = DOCK_KEYS[dock as keyof typeof DOCK_KEYS];
   return key ? t(key) : dock;
 }
 
-function dockIcon(dock: string) {
+export function dockIcon(dock: string) {
   const page = dock === "page-top" || dock === "page-bottom";
   const frame = page ? (
     <rect x="3.5" y="1.5" width="9" height="13" rx="1" />
