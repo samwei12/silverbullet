@@ -416,22 +416,6 @@ export function NavRoot({
   const isSide = isSideDock(slot);
   const activeTabs = isDock && slotTabs.length > 1 ? slotTabs : [];
   const hasTabs = activeTabs.length > 1;
-  const gripIcon = (
-    <svg
-      viewBox="0 0 12 16"
-      width="10"
-      height="14"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <circle cx="3.5" cy="4" r="1.2" />
-      <circle cx="8.5" cy="4" r="1.2" />
-      <circle cx="3.5" cy="8" r="1.2" />
-      <circle cx="8.5" cy="8" r="1.2" />
-      <circle cx="3.5" cy="12" r="1.2" />
-      <circle cx="8.5" cy="12" r="1.2" />
-    </svg>
-  );
 
   return (
     <div
@@ -676,24 +660,6 @@ export function NavRoot({
                 : "sb-nav-segment-row"
             }
           >
-            {isDock && !mobile && !hasTabs && view && (
-              <span
-                className="sb-dock-drag-handle"
-                role="presentation"
-                title={t("nav.dragPanelHint")}
-                data-dock-drag-view={view.name}
-                data-dock-drag-slot={slot}
-                onPointerDown={(e) =>
-                  startDockPointerDrag(e, {
-                    view: view.name,
-                    fromSlot: slot,
-                    label: displayTitle,
-                  })
-                }
-              >
-                {gripIcon}
-              </span>
-            )}
             <SegmentedControl
               items={segments.map((s, i) => {
                 const segLabel = tViewSegment(viewName, s.label);
