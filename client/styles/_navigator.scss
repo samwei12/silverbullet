@@ -668,7 +668,7 @@
     padding: 3px 7px;
     border-radius: var(--ui-radius-sm);
     white-space: nowrap;
-    cursor: grab;
+    cursor: default;
     user-select: none;
     transition: background-color 120ms ease, color 120ms ease;
 
@@ -686,28 +686,8 @@
   }
 
   .sb-dock-draggable {
-    cursor: grab;
+    cursor: default;
     user-select: none;
-  }
-
-  .sb-dock-drag-handle {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 12px;
-    height: 20px;
-    color: var(--subtle-color);
-    opacity: 0.55;
-    cursor: grab;
-    user-select: none;
-    border-radius: 3px;
-
-    &:hover {
-      opacity: 1;
-      color: var(--ui-accent-color);
-      background: var(--ui-surface-hover-background-color);
-    }
   }
 
   // With a view switcher on the top row, the title would only repeat it
@@ -822,7 +802,7 @@
     padding: 3px 8px;
     border-radius: var(--ui-radius-sm);
     white-space: nowrap;
-    cursor: grab;
+    cursor: default;
     user-select: none;
 
     &.is-active {
@@ -834,7 +814,7 @@
   }
 
   .sb-dock-draggable {
-    cursor: grab;
+    cursor: default;
     user-select: none;
   }
 }
